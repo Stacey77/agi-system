@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova Digitus — Private AI for your business</title>
+<style>
+  :root { --ink:#131722; --dim:#5d6475; --line:#d9dde5; --bg:#f6f7fa; --accent:#2f56d4; --panel:#fff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  .banner { background:var(--ink); color:#fff; padding:14px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+  .banner b { font-size:18px; letter-spacing:.02em; }
+  .banner a { color:#fff; text-decoration:none; border:1px solid #fff5; padding:7px 14px; border-radius:6px; }
+  main { max-width:1040px; margin:0 auto; padding:40px 20px 60px; }
+  h1 { font-size:40px; line-height:1.15; margin:0 0 14px; }
+  .lead { font-size:19px; color:var(--dim); max-width:720px; margin:0 0 28px; }
+  .tiers { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin:28px 0; }
+  .tier { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:22px; display:flex; flex-direction:column; gap:8px; }
+  .tier h2 { margin:0; font-size:20px; }
+  .price { font-size:30px; font-weight:700; }
+  .price small { font-size:14px; color:var(--dim); font-weight:400; }
+  .tier ul { margin:8px 0 0; padding-left:18px; color:var(--dim); font-size:14px; }
+  .cta { display:inline-block; margin-top:auto; background:var(--accent); color:#fff; text-decoration:none; padding:11px 16px; border-radius:8px; font-weight:600; text-align:center; }
+  .features { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-top:36px; }
+  .features div { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  .features h3 { margin:0 0 6px; font-size:16px; }
+  .features p { margin:0; color:var(--dim); font-size:14px; }
+  footer { color:var(--dim); font-size:13px; text-align:center; padding:30px 20px; }
+  @media (max-width:600px) { h1 { font-size:30px; } }
+</style>
+</head>
+<body>
+<header class="banner">
+  <b>Nova Digitus Designs</b>
+  <nav><a href="/empire/portal">Client sign-in</a></nav>
+</header>
+<main>
+  <h1>Private AI that runs on your hardware.</h1>
+  <p class="lead">Nova Digitus builds and runs AI assistants for your business. Your documents, your data and your models stay on your own infrastructure. No third-party telemetry.</p>
+  <div class="tiers">
+    <section class="tier">
+      <h2>Strategy session</h2>
+      <div class="price">$300 <small>one-time</small></div>
+      <ul><li>Review of your processes and data</li><li>Recommended AI plan</li><li>Written findings you keep</li></ul>
+      <a class="cta" href="mailto:hello@novadigitus.example?subject=Strategy%20session">Book a session</a>
+    </section>
+    <section class="tier">
+      <h2>Pilot</h2>
+      <div class="price">$1,500 <small>one-time</small></div>
+      <ul><li>One AI assistant built and deployed</li><li>Document Q&amp;A with cited answers</li><li>500 agent runs included</li></ul>
+      <a class="cta" href="mailto:hello@novadigitus.example?subject=Pilot">Start a pilot</a>
+    </section>
+    <section class="tier">
+      <h2>Retainer</h2>
+      <div class="price">$2,000 <small>/ month</small></div>
+      <ul><li>Ongoing builds, updates and support</li><li>5,000 agent runs included</li><li>Priority response within 4 business hours</li></ul>
+      <a class="cta" href="mailto:hello@novadigitus.example?subject=Retainer">Talk about a retainer</a>
+    </section>
+  </div>
+  <div class="features">
+    <div><h3>Self-hosted</h3><p>Runs on your own servers with open-source models. Nothing leaves your network.</p></div>
+    <div><h3>Cited answers</h3><p>Every answer points back to the source document and section it came from.</p></div>
+    <div><h3>Clear billing</h3><p>Included usage, transparent overage rates and a monthly invoice you can read line by line.</p></div>
+    <div><h3>Audit trail</h3><p>Every action is recorded in a tamper-evident log you can verify at any time.</p></div>
+  </div>
+</main>
+<footer>&copy; Nova Digitus Designs LLC</footer>
+</body>
+</html>
