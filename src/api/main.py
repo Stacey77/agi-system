@@ -19,6 +19,8 @@ from src.agents.kally_agent import KallyAgent
 from src.api.endpoints import agents, health, tasks
 from src.api.endpoints.cde import router as cde_router
 from src.api.endpoints.crew import router as crew_router
+from src.api.endpoints.empire import pages as empire_pages
+from src.api.endpoints.empire import router as empire_router
 from src.api.endpoints.eval import router as eval_router
 from src.api.endpoints.ide import router as ide_router
 from src.api.endpoints.notion import router as notion_router
@@ -382,6 +384,10 @@ def _register_default_agents(
 
 _OPENAPI_TAGS = [
     {
+        "name": "empire",
+        "description": "Nova Digitus Empire commercial MVP — client onboarding, plans, usage, invoice drafts, audit chain",
+    },
+    {
         "name": "health",
         "description": "Liveness and readiness probes for load balancers and k8s",
     },
@@ -514,6 +520,8 @@ def create_app() -> FastAPI:
     app.include_router(ide_router)
     app.include_router(cde_router)
     app.include_router(platform_router)
+    app.include_router(empire_router)
+    app.include_router(empire_pages)
     app.include_router(webhooks_router)
     app.include_router(sessions_router)
     app.include_router(eval_router)

@@ -20,7 +20,15 @@ _EXCLUDED_PATHS = {
     "/openapi.json",
     "/redoc",
     "/",
+    # Empire commercial pages: public HTML. The API they call is exempt via
+    # _EXCLUDED_PREFIXES below and checks X-Tenant-Key itself.
+    "/empire",
+    "/empire/portal",
+    "/empire/console",
 }
+
+# Self-authenticated prefixes: the router checks its own credential.
+_EXCLUDED_PREFIXES = ("/api/v1/empire/portal/",)
 
 # Maps URL path prefixes to resource names used by RBAC and audit log.
 _RESOURCE_MAP: list[tuple[str, str]] = [
@@ -56,8 +64,10 @@ class APIKeyMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
-        if request.url.path in _EXCLUDED_PATHS or request.url.path.startswith(
-            "/static/"
+        if (
+            request.url.path in _EXCLUDED_PATHS
+            or request.url.path.startswith("/static/")
+            or request.url.path.startswith(_EXCLUDED_PREFIXES)
         ):
             return await call_next(request)
 

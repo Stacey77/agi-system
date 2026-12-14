@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operator console — Nova Digitus</title>
+<style>
+  :root { --ink:#131722; --dim:#5d6475; --line:#d9dde5; --bg:#f6f7fa; --accent:#2f56d4; --panel:#fff; --bad:#b4363a; --ok:#18794a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  .banner { background:var(--ink); color:#fff; padding:14px 24px; display:flex; justify-content:space-between; align-items:center; }
+  .banner b { font-size:17px; }
+  main { max-width:1100px; margin:0 auto; padding:24px 20px 60px; display:grid; gap:16px; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  @media (max-width:800px) { main { grid-template-columns:1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; min-width:0; }
+  .wide { grid-column:1/-1; }
+  h2 { font-size:16px; margin:0 0 10px; }
+  input, select { font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:8px; width:100%; margin-bottom:8px; }
+  button { font:600 14px system-ui; background:var(--accent); color:#fff; border:0; border-radius:8px; padding:9px 14px; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:7px 4px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .dim { color:var(--dim); font-size:12px; }
+  .msg { font-size:13px; min-height:18px; }
+  .err { color:var(--bad); } .ok { color:var(--ok); }
+  .keybox { background:#fff8e6; border:1px solid #e8c770; border-radius:8px; padding:10px; word-break:break-all; font-family:ui-monospace,Consolas,monospace; font-size:12px; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header class="banner"><b>Nova Digitus · Operator console</b><button class="ghost" id="lock">Lock</button></header>
+<main id="app" class="hidden">
+  <section class="card">
+    <h2>Onboard a client</h2>
+    <input id="name" placeholder="Client name">
+    <input id="email" placeholder="Contact email">
+    <select id="plan"><option value="strategy">Strategy session ($300)</option><option value="pilot" selected>Pilot ($1,500)</option><option value="retainer">Retainer ($2,000/mo)</option></select>
+    <input id="notes" placeholder="Notes (optional)">
+    <button id="onboard">Onboard</button>
+    <p class="msg" id="onboardMsg"></p>
+    <div id="keyOut"></div>
+  </section>
+
+  <section class="card">
+    <h2>Log usage</h2>
+    <select id="client"></select>
+    <select id="metric"><option value="agent_run">Agent run</option><option value="deployment">Deployment</option></select>
+    <input id="qty" type="number" min="1" max="10000" value="1">
+    <button id="log">Log usage</button>
+    <button class="ghost" id="invoice">Show invoice</button>
+    <p class="msg" id="usageMsg"></p>
+  </section>
+
+  <section class="card wide">
+    <h2>Clients <span class="dim" id="auditMsg"></span></h2>
+    <table><thead><tr><th>Client</th><th>Email</th><th>Plan</th><th>Usage</th><th>Since</th></tr></thead><tbody id="rows"></tbody></table>
+  </section>
+  <section class="card wide hidden" id="invCard"><h2>Invoice draft</h2><table id="invTable"></table></section>
+</main>
+<section class="card" id="gate" style="max-width:420px;margin:60px auto">
+  <h2>Operator key</h2>
+  <p class="dim">Paste the operator key. It stays in this tab only.</p>
+  <input id="opkey" type="password" placeholder="Operator key" autocomplete="off">
+  <button id="unlock">Open console</button>
+  <p class="msg err" id="gateErr"></p>
+</section>
+<script>
+const API = "/api/v1/empire";
+const $ = id => document.getElementById(id);
+const money = n => "$" + Number(n).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let opkey = sessionStorage.getItem("nd.op") || "";
+let clients = [];
+
+async function call(path, opts = {}) {
+  const r = await fetch(API + path, {...opts, headers: {"content-type":"application/json", "X-API-Key": opkey, ...(opts.headers||{})}});
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail || "Request failed"));
+  return body;
+}
+
+async function refresh() {
+  clients = await call("/empire/clients".replace("/empire",""));
+}
+
+async function render() {
+  await refresh();
+  $("rows").innerHTML = clients.map(c =>
+    `<tr><td>${esc(c.name)}</td><td>${esc(c.email)}</td><td>${esc(c.plan)}</td><td>${esc(Object.entries(c.usage).map(([k,v]) => k+": "+v).join(", ") || "—")}</td><td class="dim">${esc(c.created_at.slice(0,10))}</td></tr>`
+  ).join("") || `<tr><td colspan="5" class="dim">No clients yet.</td></tr>`;
+  $("client").innerHTML = clients.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+  const audit = await call("/audit");
+  $("auditMsg").textContent = (audit.chain_ok ? "audit chain intact" : "audit chain broken at #" + audit.first_bad_seq) + " · " + audit.events + " events";
+  $("auditMsg").className = "dim " + (audit.chain_ok ? "ok" : "err");
+}
+
+function unlock() {
+  $("gate").classList.remove("hidden");
+}
+
+$("unlock").onclick = async () => {
+  opkey = $("opkey").value.trim();
+  try {
+    await render();
+    sessionStorage.setItem("nd.op", opkey);
+    $("gate").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    $("gateErr").textContent = "";
+  } catch (e) { opkey = ""; $("gateErr").textContent = "That key was refused."; }
+};
+$("lock").onclick = () => { opkey = ""; sessionStorage.removeItem("nd.op"); location.reload(); };
+
+$("onboard").onclick = async () => {
+  $("onboardMsg").textContent = ""; $("keyOut").innerHTML = "";
+  try {
+    const out = await call("/empire/clients".replace("/empire",""), {method:"POST", body: JSON.stringify({
+      name: $("name").value, email: $("email").value, plan: $("plan").value, notes: $("notes").value})});
+    $("onboardMsg").className = "msg ok";
+    $("onboardMsg").textContent = "Onboarded " + out.client.name + ". Hand over the client key once; it can't be shown again.";
+    $("keyOut").innerHTML = `<div class="keybox">${esc(out.client_key)}</div>`;
+    ["name","email","notes"].forEach(id => $(id).value = "");
+    await render();
+  } catch (e) { $("onboardMsg").className = "msg err"; $("onboardMsg").textContent = e.message; }
+};
+
+$("log").onclick = async () => {
+  try {
+    await call(`/clients/${$("client").value}/usage`, {method:"POST", body: JSON.stringify({metric: $("metric").value, qty: Number($("qty").value)})});
+    $("usageMsg").className = "msg ok"; $("usageMsg").textContent = "Usage logged.";
+    await render();
+  } catch (e) { $("usageMsg").className = "msg err"; $("usageMsg").textContent = e.message; }
+};
+
+$("invoice").onclick = async () => {
+  try {
+    const inv = await call(`/clients/${$("client").value}/invoice`);
+    $("invCard").classList.remove("hidden");
+    $("invTable").innerHTML = inv.lines.map(l => `<tr><td>${esc(l.description)}</td><td>${l.qty}</td><td>${money(l.amount_usd)}</td></tr>`).join("") +
+      `<tr><th colspan="2">Total (draft, not sent)</th><th>${money(inv.total_usd)}</th></tr>`;
+  } catch (e) { $("usageMsg").className = "msg err"; $("usageMsg").textContent = e.message; }
+};
+
+if (opkey) { $("opkey").value = opkey; $("unlock").click(); } else { unlock(); }
+</script>
+</body>
+</html>

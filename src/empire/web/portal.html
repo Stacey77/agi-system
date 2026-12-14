@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client portal — Nova Digitus</title>
+<style>
+  :root { --ink:#131722; --dim:#5d6475; --line:#d9dde5; --bg:#f6f7fa; --accent:#2f56d4; --panel:#fff; --bad:#b4363a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  .banner { background:var(--ink); color:#fff; padding:14px 24px; display:flex; justify-content:space-between; align-items:center; }
+  .banner b { font-size:17px; } .banner a { color:#fff; font-size:14px; }
+  main { max-width:900px; margin:0 auto; padding:28px 20px 60px; display:flex; flex-direction:column; gap:18px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  h1 { font-size:24px; margin:0; } h2 { font-size:17px; margin:0 0 12px; }
+  input, select { font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:8px; width:100%; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  .row > * { flex:1 1 200px; }
+  button { font:600 15px system-ui; background:var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 16px; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td { padding:8px 4px; border-bottom:1px solid var(--line); }
+  td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.total td { font-weight:700; border-bottom:0; font-size:16px; }
+  .dim { color:var(--dim); font-size:13px; }
+  .err { color:var(--bad); font-size:14px; min-height:20px; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header class="banner"><b>Nova Digitus · Client portal</b><a href="/empire">Back to site</a></header>
+<main>
+  <section class="card" id="signin">
+    <h2>Sign in</h2>
+    <p class="dim">Paste the client key Nova Digitus gave you. It stays in this browser tab only.</p>
+    <div class="row">
+      <input id="key" type="password" placeholder="nk_…" autocomplete="off">
+      <button id="go">Open portal</button>
+    </div>
+    <p class="err" id="signErr"></p>
+  </section>
+
+  <section class="card hidden" id="account">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div><h1 id="clientName">Account</h1><div class="dim" id="clientMeta"></div></div>
+      <button class="ghost" id="signout">Sign out</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="invoiceCard">
+    <h2>This month's invoice <span class="dim">(draft)</span></h2>
+    <table id="invoice"></table>
+    <p class="dim">Invoices are issued by Nova Digitus. Questions? Reply to your invoice email.</p>
+  </section>
+
+  <section class="card hidden" id="usageCard">
+    <h2>Log usage</h2>
+    <div class="row">
+      <select id="metric"><option value="agent_run">Agent run</option><option value="deployment">Deployment</option></select>
+      <input id="qty" type="number" min="1" max="10000" value="1">
+      <button id="log">Log usage</button>
+    </div>
+    <p class="err" id="usageErr"></p>
+  </section>
+</main>
+<script>
+const API = "/api/v1/empire/portal";
+const $ = id => document.getElementById(id);
+const money = n => "$" + Number(n).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let key = sessionStorage.getItem("nd.key") || "";
+
+async function call(path, opts = {}) {
+  const r = await fetch(API + path, {...opts, headers: {"content-type":"application/json", "X-Tenant-Key": key, ...(opts.headers||{})}});
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Request failed");
+  return body;
+}
+
+function showAccount(data) {
+  $("signin").classList.add("hidden");
+  ["account","invoiceCard","usageCard"].forEach(id => $(id).classList.remove("hidden"));
+  $("clientName").textContent = data.client.name;
+  $("clientMeta").textContent = "Plan: " + data.client.plan + " · " + data.client.email;
+  const inv = data.invoice;
+  $("invoice").innerHTML = inv.lines.map(l =>
+    `<tr><td>${esc(l.description)}${l.qty > 1 ? ` <span class="dim">× ${l.qty.toLocaleString()}</span>` : ""}</td><td>${money(l.amount_usd)}</td></tr>`
+  ).join("") + `<tr class="total"><td>Total</td><td>${money(inv.total_usd)}</td></tr>`;
+}
+
+async function load() {
+  try { showAccount(await call("/me")); }
+  catch (e) { key = ""; sessionStorage.removeItem("nd.key"); $("signErr").textContent = e.message; }
+}
+
+$("go").onclick = async () => {
+  key = $("key").value.trim();
+  if (!key) return;
+  sessionStorage.setItem("nd.key", key);
+  $("signErr").textContent = "";
+  await load();
+};
+$("signout").onclick = () => { key = ""; sessionStorage.removeItem("nd.key"); location.reload(); };
+$("log").onclick = async () => {
+  $("usageErr").textContent = "";
+  try {
+    await call("/usage", {method: "POST", body: JSON.stringify({metric: $("metric").value, qty: Number($("qty").value)})});
+    await load();
+  } catch (e) { $("usageErr").textContent = e.message; }
+};
+if (key) load();
+</script>
+</body>
+</html>
