@@ -216,16 +216,20 @@ class BaseAgent(ABC):
     ) -> str | None:
         """Call the LLM and return the full response, or None if no LLM configured.
 
-        If a token tracker has been injected via ``set_token_tracker()``, usage
-        is recorded after each call.
+        Per-request BYOK key (from X-OpenAI-Key / X-Anthropic-Key header) takes
+        priority over the app-wide LLM.  If a token tracker has been injected
+        via ``set_token_tracker()``, usage is recorded after each call.
         """
-        if self.llm is None:
+        from src.api.middleware.byok import get_byok_llm
+
+        llm = get_byok_llm() or self.llm
+        if llm is None:
             return None
         try:
             from src.llm.provider import invoke_llm
 
             return await invoke_llm(
-                self.llm,
+                llm,
                 system_prompt,
                 user_prompt,
                 agent_name=self.config.name,
@@ -237,13 +241,19 @@ class BaseAgent(ABC):
             return None
 
     async def _stream_llm(self, prompt: str) -> AsyncIterator[str]:
-        """Stream tokens from the LLM, or yield nothing if no LLM configured."""
-        if self.llm is None:
+        """Stream tokens from the LLM, or yield nothing if no LLM configured.
+
+        Per-request BYOK key takes priority over the app-wide LLM.
+        """
+        from src.api.middleware.byok import get_byok_llm
+
+        llm = get_byok_llm() or self.llm
+        if llm is None:
             return
         try:
             from src.llm.provider import stream_llm_response
 
-            async for chunk in stream_llm_response(self.llm, prompt):
+            async for chunk in stream_llm_response(llm, prompt):
                 yield chunk
         except Exception as exc:  # noqa: BLE001
             logger.warning("LLM streaming failed: %s", exc)
