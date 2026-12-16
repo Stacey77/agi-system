@@ -26,6 +26,10 @@ run: env ## Start the API server (production mode)
 dev: env ## Start the API server with auto-reload
 	$(UVICORN) src.api.main:app --host 0.0.0.0 --port $(PORT) --reload
 
+dev-admin: ## Start in admin/repair mode — no API keys required (uses .env.admin)
+	@cp .env.admin .env && echo "Loaded .env.admin — running in mock/no-auth mode"
+	$(UVICORN) src.api.main:app --host 0.0.0.0 --port $(PORT) --reload
+
 test: ## Run all tests
 	$(PYTHON) -m pytest tests/ -v
 

@@ -497,11 +497,13 @@ def create_app() -> FastAPI:
 
     # Middleware (applied in reverse — last added = outermost)
     from src.api.middleware.body_limit import BodyLimitMiddleware
+    from src.api.middleware.byok import BYOKMiddleware
     from src.api.middleware.request_id import RequestIDMiddleware
 
     app.add_middleware(MetricsMiddleware)
     app.add_middleware(RateLimitMiddleware)
     app.add_middleware(APIKeyMiddleware)
+    app.add_middleware(BYOKMiddleware)  # extracts X-OpenAI-Key / X-Anthropic-Key
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(RequestIDMiddleware)
 

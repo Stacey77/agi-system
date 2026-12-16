@@ -1,0 +1,602 @@
+AGI SYSTEM — COMPLETE TECHNICAL REFERENCE
+==========================================
+Repository: github.com/Stacey77/agi-system
+Language:   Python 3.11
+Framework:  FastAPI + LangChain + CrewAI + LangGraph
+Endpoints:  88 REST + SSE streaming
+Agents:     11 specialist types
+Packages:   15 source packages in src/
+
+
+────────────────────────────────────────────────────────────────
+SECTION 1 — WHAT IS THIS SYSTEM
+────────────────────────────────────────────────────────────────
+
+The AGI System is a production-grade multi-agent AI platform that allows
+you to run, coordinate, and manage multiple AI agents through a single API.
+It supports both OpenAI and Anthropic models, processes long-running tasks
+asynchronously, persists memory across sessions, and streams results in
+real-time.
+
+There are two operating modes:
+
+ADMIN / REPAIR MODE (you, the owner)
+  • Run locally without any real API keys
+  • All endpoints fully open — no auth required
+  • LLM calls return mock responses so you can repair, test, and debug
+  • Start with: make dev-admin
+  • Config file: .env.admin
+
+CUSTOMER / PRODUCTION MODE
+  • Deployed to Netlify, Firebase, or Vercel
+  • Customers authenticate with X-API-Key or JWT Bearer token
+  • Customers supply their own OpenAI or Anthropic keys per-request:
+      X-OpenAI-Key: sk-...        (uses their OpenAI account)
+      X-Anthropic-Key: sk-ant-... (uses their Anthropic account)
+  • If no BYOK key is supplied, the system falls back to the app-wide key
+  • Config file: .env (copy from .env.example, fill in your keys)
+
+
+────────────────────────────────────────────────────────────────
+SECTION 2 — QUICK START
+────────────────────────────────────────────────────────────────
+
+FIRST TIME SETUP (admin/no-key mode):
+  make dev-admin               # copies .env.admin to .env, starts server on :8000
+  open http://localhost:8000   # dashboard
+
+FIRST TIME SETUP (with real keys):
+  cp .env.example .env
+  # edit .env — add OPENAI_API_KEY or ANTHROPIC_API_KEY
+  make dev
+
+ALL MAKE COMMANDS:
+  make install-dev   install all Python dependencies
+  make dev           start server with auto-reload (uses .env)
+  make dev-admin     start server with no keys / no auth (uses .env.admin)
+  make test-unit     run 640+ unit tests
+  make test-cov      run tests with HTML coverage report
+  make lint          ruff check src/ tests/
+  make format        ruff format
+  make typecheck     mypy src/
+  make health        curl /api/v1/health (server must be running)
+
+
+────────────────────────────────────────────────────────────────
+SECTION 3 — ARCHITECTURE OVERVIEW
+────────────────────────────────────────────────────────────────
+
+                    ┌─────────────────┐
+                    │   Dashboard UI  │  /  (static HTML)
+                    └────────┬────────┘
+                             │ HTTP / SSE
+                    ┌────────▼────────┐
+                    │  FastAPI App    │  src/api/main.py
+                    │  88 endpoints   │
+                    └────────┬────────┘
+            ┌────────────────┼────────────────┐
+            │                │                │
+     ┌──────▼──────┐  ┌──────▼──────┐  ┌─────▼──────┐
+     │ Auth / BYOK │  │ Rate Limit  │  │  Metrics   │
+     │ Middleware  │  │ Middleware   │  │ Middleware  │
+     └──────┬──────┘  └─────────────┘  └────────────┘
+            │
+     ┌──────▼─────────────────────────────────────┐
+     │                Agent Factory                │
+     │  planning  research  analysis  writing      │
+     │  coding    review    summarization          │
+     │  ide       cde       kally       execution  │
+     └──────┬─────────────────────────────────────┘
+            │
+     ┌──────▼──────────────────────────────┐
+     │  Task Queue (async, SQLite-backed)  │
+     │  + Task Scheduler (cron-style)      │
+     └──────┬──────────────────────────────┘
+            │
+     ┌──────▼──────────────────────────────┐
+     │  LLM Provider (LangChain wrapper)   │
+     │  OpenAI  │  Anthropic  │  mock      │
+     │  BYOK: per-request key override     │
+     └──────┬──────────────────────────────┘
+            │
+     ┌──────▼──────────────────────────────┐
+     │  Memory (3 layers)                  │
+     │  short-term (in-process dict)       │
+     │  long-term / episodic (ChromaDB)    │
+     │  hybrid (MemoryManager unified API) │
+     └─────────────────────────────────────┘
+
+ORCHESTRATION:
+  • CrewAI  — multi-agent crews with role-based task assignment
+  • LangGraph — stateful agent pipelines within single-agent workflows
+  • ExecutionEngine — low-level task executor with tool access
+
+
+────────────────────────────────────────────────────────────────
+SECTION 4 — ALL 88 API ENDPOINTS
+────────────────────────────────────────────────────────────────
+
+BASE URL: http://localhost:8000  (local)
+          https://<your-domain>  (production)
+
+AUTH HEADERS (not needed in admin mode):
+  X-API-Key: sk-...            API key auth
+  Authorization: Bearer <jwt>  JWT auth
+
+BYOK HEADERS (optional — customer supplies their own LLM key):
+  X-OpenAI-Key: sk-...
+  X-Anthropic-Key: sk-ant-...
+
+─── HEALTH (/health) ─────────────────────────────────────────
+  GET  /health               Basic liveness check
+  GET  /health/detailed      Full component health (memory, queue, DB, agents)
+  GET  /health/agents        Status of all registered agents
+  GET  /health/queue         Task queue depth and worker status
+
+─── AGENTS (/api/v1/agents) ──────────────────────────────────
+  GET  /api/v1/agents                     List all registered agents
+  GET  /api/v1/agents/{name}              Get agent details and status
+  POST /api/v1/agents/{name}/run          Run a one-shot task on an agent
+  POST /api/v1/agents/{name}/stream       Stream task output (SSE)
+  WS   /api/v1/agents/{name}/ws           WebSocket real-time agent session
+  POST /api/v1/agents/{name}/reset        Reset agent state and memory
+  GET  /api/v1/agents/{name}/memory       Get agent's short-term memory
+  DELETE /api/v1/agents/{name}/memory     Clear agent memory
+
+─── TASKS (/api/v1/tasks) ────────────────────────────────────
+  POST /api/v1/tasks/                     Submit a new async task
+  GET  /api/v1/tasks/                     List all tasks (paginated)
+  GET  /api/v1/tasks/{id}                 Get task details and result
+  GET  /api/v1/tasks/{id}/stream          Stream task progress (SSE)
+  DELETE /api/v1/tasks/{id}              Cancel a pending task
+  GET  /api/v1/tasks/dead-letter          List failed tasks (DLQ)
+
+─── CREW (/api/v1/crew) ──────────────────────────────────────
+  POST /api/v1/crew/run                   Run a named crew template
+  POST /api/v1/crew/compose               Compose agents into a one-off crew
+  GET  /api/v1/crew/templates             List available crew templates
+  POST /api/v1/crew/templates             Save a crew template
+  GET  /api/v1/crew/templates/{name}      Get a specific template
+  DELETE /api/v1/crew/templates/{name}   Delete a template
+
+─── PLATFORM (/api/v1/platform) ──────────────────────────────
+  GET  /api/v1/platform/tools             List platform tools (filterable)
+  POST /api/v1/platform/tools             Register a new tool
+  GET  /api/v1/platform/tools/{id}        Get tool by ID
+  PATCH /api/v1/platform/tools/{id}       Update tool metadata
+  DELETE /api/v1/platform/tools/{id}      Remove a tool
+  GET  /api/v1/platform/tools/search      Search tools by keyword
+  GET  /api/v1/platform/tools/summary     Tool counts per category
+  GET  /api/v1/platform/portal/services   List developer portal services
+  POST /api/v1/platform/portal/services   Register a new service
+  GET  /api/v1/platform/portal/services/search  Search services
+  GET  /api/v1/platform/portal/health     Portal health dashboard
+  POST /api/v1/platform/kally/signals     Ingest a feedback signal into Kally
+  POST /api/v1/platform/kally/analyse     Trigger Kally analysis cycle
+  GET  /api/v1/platform/kally/report      Get Kally health report
+  POST /api/v1/platform/kally/reset       Reset Kally signal buffer
+
+─── IDE (/api/v1/ide) ────────────────────────────────────────
+  POST /api/v1/ide/complete               AI code completion
+  POST /api/v1/ide/explain                Explain selected code
+  POST /api/v1/ide/refactor               Refactor code with instructions
+  POST /api/v1/ide/fix                    Fix a bug in code
+  GET  /api/v1/ide/status                 IDE agent status
+
+─── CDE (/api/v1/cde) ────────────────────────────────────────
+  POST /api/v1/cde/environments           Provision a cloud dev environment
+  GET  /api/v1/cde/environments           List active environments
+  GET  /api/v1/cde/environments/{id}      Get environment status
+  DELETE /api/v1/cde/environments/{id}   Tear down an environment
+
+─── SESSIONS (/api/v1/sessions) ─────────────────────────────
+  POST /api/v1/sessions/                  Create a new session
+  GET  /api/v1/sessions/                  List all sessions
+  GET  /api/v1/sessions/{id}              Get session details
+  PUT  /api/v1/sessions/{id}              Update session metadata
+  DELETE /api/v1/sessions/{id}           Delete a session
+
+─── MEMORY (/api/v1/memory) ─────────────────────────────────
+  POST /api/v1/memory/store               Store a memory entry
+  POST /api/v1/memory/query               Semantic search over memories
+  GET  /api/v1/memory/entries             List memory entries
+  DELETE /api/v1/memory/entries/{id}     Delete a memory entry
+  POST /api/v1/memory/clear              Clear all memory
+
+─── WEBHOOKS (/api/v1/webhooks) ─────────────────────────────
+  POST /api/v1/webhooks/                  Register a webhook endpoint
+  GET  /api/v1/webhooks/                  List registered webhooks
+  GET  /api/v1/webhooks/{id}              Get webhook details
+  PUT  /api/v1/webhooks/{id}              Update a webhook
+  DELETE /api/v1/webhooks/{id}           Delete a webhook
+  POST /api/v1/webhooks/{id}/test         Send a test event
+
+─── AUTH (/api/v1/auth) ─────────────────────────────────────
+  POST /api/v1/auth/token                 Get a JWT token (username/password)
+  POST /api/v1/auth/keys                  Create an API key
+  GET  /api/v1/auth/keys                  List API keys
+  DELETE /api/v1/auth/keys/{key_id}      Revoke an API key
+
+─── SCHEDULER (/api/v1/scheduler) ───────────────────────────
+  POST /api/v1/scheduler/jobs             Schedule a recurring task
+  GET  /api/v1/scheduler/jobs             List scheduled jobs
+  GET  /api/v1/scheduler/jobs/{id}        Get job details
+  PUT  /api/v1/scheduler/jobs/{id}        Update a job
+  DELETE /api/v1/scheduler/jobs/{id}     Delete a job
+  POST /api/v1/scheduler/jobs/{id}/run    Trigger a job immediately
+
+─── EVAL (/api/v1/eval) ─────────────────────────────────────
+  POST /api/v1/eval/                      Submit an evaluation run
+  GET  /api/v1/eval/                      List evaluation runs
+  GET  /api/v1/eval/{id}                  Get eval results
+
+─── USAGE (/api/v1/usage) ───────────────────────────────────
+  GET  /api/v1/usage/                     Token usage summary
+  GET  /api/v1/usage/by-agent             Usage broken down by agent
+  GET  /api/v1/usage/by-model             Usage broken down by model
+
+─── SYSTEM (/api/v1/system) ─────────────────────────────────
+  GET  /api/v1/system/info                System version and config info
+  GET  /api/v1/system/metrics             Prometheus metrics (also at /metrics)
+
+─── NOTION (/api/v1/notion) ─────────────────────────────────
+  GET  /api/v1/notion/status              Notion integration status
+  GET  /api/v1/notion/pages               List Notion pages
+  POST /api/v1/notion/pages               Create a Notion page
+  GET  /api/v1/notion/pages/{id}          Get a page
+  PATCH /api/v1/notion/pages/{id}         Update a page
+  DELETE /api/v1/notion/pages/{id}       Archive a page
+  POST /api/v1/notion/databases/{id}/query  Query a database
+
+─── WORKFORCE (/api/v1/workforce) ───────────────────────────
+  GET  /api/v1/workforce/workers          List active workers
+  POST /api/v1/workforce/dispatch         Dispatch a task to the workforce
+  GET  /api/v1/workforce/status           Workforce status summary
+
+
+────────────────────────────────────────────────────────────────
+SECTION 5 — AGENTS
+────────────────────────────────────────────────────────────────
+
+All agents inherit from BaseAgent (src/agents/base_agent.py).
+BaseAgent provides:
+  • run_with_retry()   — retry + circuit breaker (opens 60 s after 5 failures)
+  • _invoke_llm()      — LLM call, respects per-request BYOK key automatically
+  • _stream_llm()      — streaming LLM, same BYOK support
+  • recall_similar_tasks() — semantic memory search (requires persist_memory=True)
+  • set_tool_registry() — inject tool access
+
+AGENT TYPES (AgentType enum):
+
+  PLANNING      Decomposes objectives into executable subtask trees
+  RESEARCH      Multi-source information gathering and synthesis
+  ANALYSIS      Data analysis, pattern recognition, insight generation
+  WRITING       Long-form content, reports, documentation
+  CODING        Code generation, review, and debugging
+  REVIEW        Quality review and critique of any artifact
+  SUMMARIZATION Condensation of long documents or task histories
+  IDE           AI coding assistant (Vibecoding IDE integration)
+  CDE           Cloud development environment provisioner
+  KALLY         Closed-loop feedback and auto-correction agent
+  EXECUTION     Low-level task executor with direct tool access
+
+HOW TO ADD A NEW AGENT:
+  1. Create src/agents/<name>_agent.py subclassing BaseAgent
+  2. Add enum value to AgentType in src/agents/base_agent.py
+  3. Register in _register_default_agents() in src/api/main.py
+
+
+────────────────────────────────────────────────────────────────
+SECTION 6 — AUTHENTICATION
+────────────────────────────────────────────────────────────────
+
+ADMIN MODE: Set API_KEYS=[] or leave unset → no auth enforced
+
+API KEY AUTH:
+  Header: X-API-Key: sk-...
+  Keys stored in KeyStore (in-memory, configured via API_KEYS env var)
+  Format: API_KEYS=[{"key":"sk-abc","name":"prod","role":"write"}]
+  Roles: read, write, admin
+
+JWT AUTH:
+  Header: Authorization: Bearer <token>
+  Get token: POST /api/v1/auth/token
+  Config: JWT_SECRET (env), JWT_EXPIRY_SECONDS (default 3600)
+
+CUSTOMER BYOK (Bring Your Own LLM Key):
+  X-OpenAI-Key: sk-...           per-request OpenAI key
+  X-Anthropic-Key: sk-ant-...    per-request Anthropic key
+  Keys are never stored. Each request gets its own LLM instance.
+  Falls back to app-wide key if no BYOK header provided.
+
+
+────────────────────────────────────────────────────────────────
+SECTION 7 — MEMORY SYSTEM
+────────────────────────────────────────────────────────────────
+
+THREE MEMORY LAYERS:
+
+  SHORT-TERM    In-process dict on AgentMemory (per-agent, ring buffer)
+                Size: config.memory_size (default 100 entries)
+                Cleared on agent restart
+
+  LONG-TERM     ChromaDB vector store (src/memory/vector_store.py)
+                Persistent across restarts
+                Semantic similarity search
+                Config: CHROMA_HOST, CHROMA_PORT
+
+  EPISODIC      TaskMemory — stores task/result pairs for recall
+                Enabled with persist_memory=True on agent init
+                Used by recall_similar_tasks()
+
+UNIFIED API: MemoryManager (src/memory/memory_manager.py)
+  Abstracts all three layers behind a single interface.
+  HybridMemory (src/memory/hybrid_memory.py) selects the best layer
+  automatically based on query type.
+
+
+────────────────────────────────────────────────────────────────
+SECTION 8 — TASK QUEUE
+────────────────────────────────────────────────────────────────
+
+ASYNC QUEUE: src/tasks/queue.py
+  • Backed by asyncio.Queue (default) or Redis (set REDIS_URL)
+  • SQLite persistence: tasks.db (config: TASK_DB_PATH)
+  • Worker pool processes tasks concurrently
+  • Each task gets a UUID task_id on submission
+
+TASK LIFECYCLE:
+  PENDING → IN_PROGRESS → COMPLETED | FAILED | CANCELLED
+
+DEAD LETTER QUEUE:
+  Failed tasks accumulate in /api/v1/tasks/dead-letter
+  Paginated: ?limit=N&offset=M
+
+SCHEDULER: src/tasks/scheduler.py
+  • Cron-style recurring tasks
+  • Managed via /api/v1/scheduler/jobs endpoints
+
+
+────────────────────────────────────────────────────────────────
+SECTION 9 — ORCHESTRATION
+────────────────────────────────────────────────────────────────
+
+CREWAI (src/crew/):
+  Multi-agent crews with named roles and sequential/parallel task plans.
+  Templates saved and reused via /api/v1/crew/templates.
+  Crew orchestrator: CrewOrchestrator (uses AgentFactory + LLM).
+
+LANGGRAPH:
+  State-machine style agent pipelines within individual agent workflows.
+  Used internally by planning and research agents for multi-step reasoning.
+
+EXECUTION ENGINE (src/execution/):
+  Low-level executor that agents delegate tool-use tasks to.
+  ExecutionAgent wraps ExecutionEngine for async task submission.
+
+
+────────────────────────────────────────────────────────────────
+SECTION 10 — ENVIRONMENT VARIABLES
+────────────────────────────────────────────────────────────────
+
+REQUIRED IN PRODUCTION:
+  OPENAI_API_KEY or ANTHROPIC_API_KEY   real LLM key
+  JWT_SECRET                            stable 64-char hex (openssl rand -hex 32)
+  API_KEYS                              JSON array of key objects
+
+OPTIONAL:
+  LLM_PROVIDER         openai (default) | anthropic
+  OPENAI_MODEL         default: gpt-4o-mini
+  ANTHROPIC_MODEL      default: claude-sonnet-4-6
+  DEFAULT_TEMPERATURE  default: 0.7
+  REDIS_URL            redis://localhost:6379 (else in-process queue)
+  TASK_DB_PATH         tasks.db
+  RATE_LIMIT_REQUESTS  100 (per window)
+  RATE_LIMIT_WINDOW    60.0 (seconds)
+  CORS_ORIGINS         comma-separated origins (* for all)
+  LOG_LEVEL            INFO | DEBUG | WARNING | ERROR
+  LOG_FORMAT           json | text
+  OTEL_SERVICE_NAME    agi-system
+  NOTION_API_KEY       Notion integration token
+  CHROMA_HOST          localhost
+  CHROMA_PORT          8001
+
+ADMIN OVERRIDES (see .env.admin):
+  Leave OPENAI_API_KEY blank  → mock LLM mode
+  Leave API_KEYS blank        → no auth (all endpoints open)
+  LOG_FORMAT=text             → human-readable logs
+  LOG_LEVEL=DEBUG             → verbose output
+
+
+────────────────────────────────────────────────────────────────
+SECTION 11 — DEPLOYMENT OPTIONS
+────────────────────────────────────────────────────────────────
+
+NETLIFY (recommended — serverless):
+  Config: netlify.toml (already in repo)
+  Steps:
+    1. Go to app.netlify.com
+    2. Link project agi-system-mvp to github.com/Stacey77/agi-system (main branch)
+    3. Set env vars: OPENAI_API_KEY, JWT_SECRET
+    4. Deploy — every push to main auto-deploys
+
+FIREBASE (serverless functions):
+  Config: firebase.json, functions/main.py (already in repo)
+  Steps:
+    1. Create Firebase project (Blaze plan required for functions)
+    2. Run: firebase deploy --only hosting,functions
+  Note: SSE streaming not supported (returns 501 with polling instructions)
+
+VERCEL (serverless):
+  Config: vercel.json (already in repo)
+  Steps:
+    1. Go to vercel.com/new
+    2. Import github.com/Stacey77/agi-system
+    3. Set env vars: OPENAI_API_KEY, JWT_SECRET
+
+DOCKER:
+  make docker-build    # builds Dockerfile.agents
+  make docker-up       # docker compose up -d
+
+KUBERNETES:
+  make helm-install    # Helm chart in infrastructure/helm/agi-system/
+  make k8s-apply       # raw manifests in infrastructure/kubernetes/
+
+
+────────────────────────────────────────────────────────────────
+SECTION 12 — TESTING
+────────────────────────────────────────────────────────────────
+
+TEST SUITE: 640+ unit tests in tests/unit/
+  pytest.ini: asyncio_mode = auto
+  Run: make test-unit
+  Coverage: make test-cov → htmlcov/index.html
+
+KEY TEST FILES:
+  tests/unit/test_memory_api.py         Memory endpoints (canonical TestClient pattern)
+  tests/unit/test_platform_api.py       Platform tool/portal/kally endpoints
+  tests/unit/test_tool_crud_dlq_health.py  CRUD, dead-letter queue, health metrics
+
+RULES:
+  • Never use real LLM keys in tests — mock _invoke_llm or use mock provider
+  • Use TestClient + mock app.state for endpoint tests
+  • Integration tests (tests/integration/) require a running server
+
+
+────────────────────────────────────────────────────────────────
+SECTION 13 — FILE MAP
+────────────────────────────────────────────────────────────────
+
+src/
+  api/
+    main.py                   App factory + lifespan (create_app, lifespan)
+    endpoints/
+      agents.py               Agent run / stream / memory endpoints
+      auth.py                 JWT + API key management
+      cde.py                  Cloud Dev Environment endpoints
+      conversational.py       Conversational AI endpoints
+      crew.py                 CrewAI orchestration endpoints
+      empire.py               Empire commercial phase endpoints
+      enterprise.py           Enterprise governance endpoints
+      eval.py                 Evaluation run endpoints
+      health.py               Health check endpoints
+      ide.py                  Vibecoding IDE endpoints
+      integrations_hub.py     Third-party integration endpoints
+      memory.py               Memory CRUD endpoints
+      notion.py               Notion integration endpoints
+      platform.py             Tool landscape + developer portal + Kally
+      scheduler.py            Task scheduler endpoints
+      sessions.py             Session management endpoints
+      system.py               System info + metrics
+      tasks.py                Async task queue endpoints
+      usage.py                Token usage tracking endpoints
+      webhooks.py             Webhook registration endpoints
+      workforce.py            Autonomous workforce endpoints
+    middleware/
+      auth.py                 API key + JWT authentication
+      body_limit.py           Request body size limiter
+      byok.py                 Bring-Your-Own-Key (customer LLM keys)
+      metrics.py              Prometheus instrumentation
+      rate_limit.py           Per-client rate limiting
+      request_id.py           X-Request-ID injection
+      tracing.py              OpenTelemetry setup
+    static/                   Dashboard HTML files served at /
+  agents/
+    base_agent.py             BaseAgent + AgentType + AgentConfig + AgentMemory
+    agent_factory.py          AgentFactory — create/register/list agents
+    analysis_agent.py
+    coding_agent.py
+    kally_agent.py
+    planning_agent.py
+    research_agent.py
+    review_agent.py
+    summarization_agent.py
+    writing_agent.py
+  auth/
+    jwt_manager.py            JWT create/verify
+    key_store.py              KeyStore — in-memory API key registry
+  config.py                   Settings (pydantic-settings, reads .env)
+  crew/
+    orchestrator.py           CrewOrchestrator
+  execution/
+    execution_agent.py        ExecutionAgent
+    execution_engine.py       ExecutionEngine (tool runner)
+  ide/
+    ide_agent.py              IDEAgent (Vibecoding)
+  cde/
+    cde_agent.py              CDEAgent (cloud environments)
+  integrations/
+    notion_client.py          Async Notion REST client
+    slack_integration.py
+    jira_integration.py
+    github_integration.py
+    teams_integration.py
+  llm/
+    provider.py               create_llm() + invoke_llm() + stream_llm_response()
+    token_tracker.py          Per-agent token usage tracking
+  memory/
+    memory_manager.py         Unified memory API
+    hybrid_memory.py          Auto-selects memory layer
+    vector_store.py           ChromaDB wrapper
+    conversation_memory.py
+    task_memory.py
+  platform/
+    tool_landscape.py         ToolLandscape + ToolCategory + ToolTier
+    developer_portal.py       DeveloperPortal + PortalTier
+  sessions/
+    session_manager.py        SessionManager (SQLite: sessions.db)
+    session_store.py
+  tasks/
+    queue.py                  TaskQueue + TaskRecord + TaskStatus
+    persistence.py            SQLite task store
+    scheduler.py              TaskScheduler (cron-style)
+  tools/
+    base_tool.py
+    calculator_tool.py
+    database_tool.py
+    document_parser_tool.py
+    tool_registry.py          ToolRegistry
+    web_search_tool.py
+  webhooks/
+    dispatcher.py             WebhookDispatcher (retry-backed)
+  workforce/
+    workforce_manager.py      WorkforceManager
+    worker_pool.py
+    task_dispatcher.py
+
+
+────────────────────────────────────────────────────────────────
+SECTION 14 — BYOK TECHNICAL DETAILS
+────────────────────────────────────────────────────────────────
+
+How per-request customer LLM keys work:
+
+1. Customer sends request with header:
+     X-OpenAI-Key: sk-...
+
+2. BYOKMiddleware (src/api/middleware/byok.py) intercepts the request,
+   calls create_llm() with the customer's key, and stores the result in
+   a Python contextvars.ContextVar — a thread/task-safe slot that lives
+   only for the duration of that async request.
+
+3. When any agent calls self._invoke_llm() during that request,
+   BaseAgent._invoke_llm() first checks get_byok_llm() (the ContextVar).
+   If a customer LLM is found it uses that; otherwise falls back to
+   self.llm (the app-wide instance from app.state.llm).
+
+4. After the response is sent, the ContextVar is reset to None.
+   The customer's key is never stored anywhere.
+
+This means:
+  • Each request is completely isolated — customer A's key never affects B
+  • No changes needed to individual agent code
+  • The admin/server owner's key is still used as fallback for requests
+    that don't supply their own key
+  • Works for both invoke (single response) and stream (token streaming)
+
+
+────────────────────────────────────────────────────────────────
+END OF DOCUMENT
+────────────────────────────────────────────────────────────────
+Generated: 2026-12-16
+Repo: github.com/Stacey77/agi-system (branch: main)
