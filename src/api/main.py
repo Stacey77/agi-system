@@ -503,7 +503,7 @@ def create_app() -> FastAPI:
     app.add_middleware(MetricsMiddleware)
     app.add_middleware(RateLimitMiddleware)
     app.add_middleware(APIKeyMiddleware)
-    app.add_middleware(BYOKMiddleware)   # extracts X-OpenAI-Key / X-Anthropic-Key
+    app.add_middleware(BYOKMiddleware)  # extracts X-OpenAI-Key / X-Anthropic-Key
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(RequestIDMiddleware)
 
