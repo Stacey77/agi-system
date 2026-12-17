@@ -456,6 +456,10 @@ _OPENAPI_TAGS = [
         "name": "integrations",
         "description": "Integration hub — Slack, Jira, GitHub, Teams connectors",
     },
+    {
+        "name": "orchestrate",
+        "description": "Agentic orchestrator — plans which agents to invoke, runs them in sequence, streams progress via SSE",
+    },
 ]
 
 
@@ -564,6 +568,10 @@ def create_app() -> FastAPI:
     from src.api.endpoints.integrations_hub import router as integrations_router
 
     app.include_router(integrations_router)
+
+    from src.api.endpoints.orchestrator import router as orchestrator_router
+
+    app.include_router(orchestrator_router)
 
     # Static dashboard — served at / and /static
     _static_dir = os.path.join(os.path.dirname(__file__), "static")
