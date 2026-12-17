@@ -90,7 +90,7 @@ header{
 .ag-desc{font-size:.7rem;color:var(--fg-3);line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 
 /* ── Studio: Chat Area ── */
-.s-chat{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.s-chat,.s-main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
 .chat-msgs{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:14px}
 .msg{display:flex;gap:10px}
 .msg.user{align-self:flex-end;flex-direction:row-reverse}
@@ -194,11 +194,53 @@ textarea{min-height:80px}
 ::-webkit-scrollbar-track{background:var(--bg)}
 ::-webkit-scrollbar-thumb{background:var(--border-hi);border-radius:3px}
 
+/* ── Sidebar brand block ── */
+.s-sidebar-brand{display:flex;align-items:center;gap:10px;padding:14px 12px;border-bottom:1px solid var(--border);flex-shrink:0}
+.brand-icon{width:34px;height:34px;border-radius:var(--r-lg);background:var(--accent-dim);border:1px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:1rem;color:var(--accent);flex-shrink:0;box-shadow:0 0 10px var(--accent-glo)}
+.brand-name{font-family:var(--mono);font-size:.8rem;font-weight:600;color:var(--fg)}
+.brand-sub{font-family:var(--mono);font-size:.62rem;color:var(--muted)}
+
+/* ── View switcher ── */
+.view-item{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;font-family:var(--mono);font-size:.72rem;color:var(--muted);border-left:2px solid transparent;transition:all .15s}
+.view-item:hover{color:var(--fg-2);background:var(--surface-hi)}
+.view-item.active{color:var(--accent);border-left-color:var(--accent);background:var(--accent-dim)}
+.view-icon{font-size:.8rem;width:16px;text-align:center}
+
+/* ── Studio main (holds chat + pipeline views) ── */
+.s-main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.s-view{flex:1;display:flex;flex-direction:column;min-height:0}
+
+/* ── Welcome brand block ── */
+.welcome-brand{position:relative;margin-bottom:20px;padding:28px 24px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);text-align:center;overflow:hidden}
+.wb-glow{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,var(--accent-glo) 0%,transparent 70%);pointer-events:none}
+.wb-icon{font-size:2rem;color:var(--accent);margin-bottom:10px;position:relative}
+.wb-title{font-family:var(--mono);font-size:1.3rem;font-weight:600;color:var(--fg);letter-spacing:-.5px;margin-bottom:6px;position:relative}
+.wb-stack{font-family:var(--mono);font-size:.7rem;color:var(--muted);letter-spacing:.04em;position:relative}
+.welcome-desc{color:var(--fg-2);font-size:.85rem;line-height:1.65;max-width:460px;margin:0 auto 16px}
+
+/* ── Pipeline diagram ── */
+.pipeline-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:20px}
+.pipeline-label{font-family:var(--mono);font-size:.62rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+.pipeline-row{display:flex;align-items:center;gap:16px;overflow-x:auto}
+.p-col{display:flex;flex-direction:column;gap:8px}
+.p-node{background:var(--surface-hi);border:1px solid var(--border);border-radius:var(--r-lg);padding:10px 14px;text-align:center;min-width:88px;transition:border-color .15s}
+.p-node:hover{border-color:var(--border-hi)}
+.p-node-entry{border-color:var(--accent);background:var(--accent-dim)}
+.p-node-exit{border-color:var(--accent);background:var(--accent-dim)}
+.p-node-mem{background:var(--surface-xl);border-color:var(--border)}
+.p-node-icon{font-size:1rem;margin-bottom:4px}
+.p-node-name{font-family:var(--mono);font-size:.7rem;font-weight:600;color:var(--fg);margin-bottom:2px}
+.p-node-sub{font-family:var(--mono);font-size:.6rem;color:var(--muted)}
+.p-arrow{font-family:var(--mono);font-size:1.1rem;color:var(--border-hi);flex-shrink:0}
+.stack-pill{font-family:var(--mono);font-size:.68rem;padding:4px 10px;border:1px solid var(--border);border-radius:20px;color:var(--fg-2);background:var(--surface-hi)}
+
 @media(max-width:900px){.s-status{display:none}}
+@media(max-width:700px){.pipeline-row{flex-wrap:wrap}}
 @media(max-width:600px){
   .s-sidebar{width:52px}
-  .ag-info{display:none}
-  .ag-icon{width:36px;height:36px}
+  .ag-info,.brand-sub,.s-sidebar-title,.view-item span:last-child{display:none}
+  .brand-icon{width:36px;height:36px}
+  .brand-name{display:none}
   #base-url{width:120px}
   .stat-tile .value{font-size:1.1rem}
 }
@@ -233,33 +275,95 @@ textarea{min-height:80px}
 <div id="mode-studio">
 
   <aside class="s-sidebar">
+    <div class="s-sidebar-brand">
+      <div class="brand-icon">✦</div>
+      <div>
+        <div class="brand-name">AGI System</div>
+        <div class="brand-sub">LangChain · CrewAI</div>
+      </div>
+    </div>
     <div class="s-sidebar-title">Agents</div>
     <div id="studio-agent-list"></div>
+    <div class="s-sidebar-title" style="margin-top:4px">Views</div>
+    <div class="view-item active" id="view-chat-btn" onclick="setStudioView('chat')"><span class="view-icon">◎</span><span>Chat</span></div>
+    <div class="view-item" id="view-pipeline-btn" onclick="setStudioView('pipeline')"><span class="view-icon">⊹</span><span>Pipeline</span></div>
   </aside>
 
-  <section class="s-chat">
-    <div class="chat-msgs" id="chat-msgs">
-      <div class="welcome" id="welcome-card">
-        <div class="w-icon">✦</div>
-        <h2>AGI System</h2>
-        <p>Powered by LangChain &amp; CrewAI. Select an agent and start a conversation.</p>
-        <div class="suggestions">
-          <span class="sug-pill" onclick="useSuggestion(this)">Research a topic for me</span>
-          <span class="sug-pill" onclick="useSuggestion(this)">Help me build a plan</span>
-          <span class="sug-pill" onclick="useSuggestion(this)">Analyze some data</span>
-          <span class="sug-pill" onclick="useSuggestion(this)">Write a report</span>
-          <span class="sug-pill" onclick="useSuggestion(this)">Review my code</span>
+  <section class="s-main">
+
+    <!-- Chat view -->
+    <div id="studio-chat-view" class="s-view">
+      <div class="chat-msgs" id="chat-msgs">
+        <div class="welcome" id="welcome-card">
+          <div class="welcome-brand">
+            <div class="wb-glow"></div>
+            <div class="wb-icon">✦</div>
+            <div class="wb-title">AGI System</div>
+            <div class="wb-stack">LangChain &amp; CrewAI · 11 Agents · 88 Endpoints</div>
+          </div>
+          <p class="welcome-desc">Select an agent and start a conversation. Kally is your general assistant; specialized agents handle research, analysis, planning, coding, and writing.</p>
+          <div class="suggestions">
+            <span class="sug-pill" onclick="useSuggestion(this)">Research a topic for me</span>
+            <span class="sug-pill" onclick="useSuggestion(this)">Help me build a plan</span>
+            <span class="sug-pill" onclick="useSuggestion(this)">Analyze some data</span>
+            <span class="sug-pill" onclick="useSuggestion(this)">Write a report</span>
+            <span class="sug-pill" onclick="useSuggestion(this)">Review my code</span>
+          </div>
+        </div>
+      </div>
+      <form class="chat-bar" onsubmit="studioSend(event)">
+        <div class="chat-bar-wrap">
+          <textarea id="studio-input" placeholder="Message the agent…" rows="1"
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();studioSend(event)}"
+            oninput="autoResize(this)"></textarea>
+        </div>
+        <button class="chat-send" type="submit" id="send-btn">Send</button>
+      </form>
+    </div>
+
+    <!-- Pipeline view -->
+    <div id="studio-pipeline-view" class="s-view" hidden style="overflow-y:auto;padding:24px 28px">
+      <div class="section-head" style="margin-bottom:24px">Agent Pipeline</div>
+      <div class="pipeline-wrap">
+        <div class="pipeline-label">Orchestration</div>
+        <div class="pipeline-row">
+          <div class="p-node p-node-entry"><div class="p-node-icon">⊹</div><div class="p-node-name">CrewAI</div><div class="p-node-sub">Orchestrator</div></div>
+          <div class="p-arrow">→</div>
+          <div class="p-col">
+            <div class="p-node"><div class="p-node-icon">◈</div><div class="p-node-name">Planning</div><div class="p-node-sub">Strategy</div></div>
+            <div class="p-node"><div class="p-node-icon">⊙</div><div class="p-node-name">Research</div><div class="p-node-sub">Gather</div></div>
+            <div class="p-node"><div class="p-node-icon">▸</div><div class="p-node-name">Analysis</div><div class="p-node-sub">Insights</div></div>
+          </div>
+          <div class="p-arrow">→</div>
+          <div class="p-col">
+            <div class="p-node"><div class="p-node-icon">✎</div><div class="p-node-name">Writing</div><div class="p-node-sub">Compose</div></div>
+            <div class="p-node"><div class="p-node-icon">⌥</div><div class="p-node-name">Coding</div><div class="p-node-sub">Generate</div></div>
+            <div class="p-node"><div class="p-node-icon">◇</div><div class="p-node-name">Review</div><div class="p-node-sub">Validate</div></div>
+          </div>
+          <div class="p-arrow">→</div>
+          <div class="p-node p-node-exit"><div class="p-node-icon">✦</div><div class="p-node-name">Kally</div><div class="p-node-sub">Delivery</div></div>
+        </div>
+      </div>
+      <div class="pipeline-wrap" style="margin-top:20px">
+        <div class="pipeline-label">Memory Layers</div>
+        <div class="pipeline-row" style="gap:12px;flex-wrap:wrap">
+          <div class="p-node p-node-mem"><div class="p-node-icon">◎</div><div class="p-node-name">Short-term</div><div class="p-node-sub">In-process dict</div></div>
+          <div class="p-node p-node-mem"><div class="p-node-icon">◉</div><div class="p-node-name">Long-term</div><div class="p-node-sub">ChromaDB vectors</div></div>
+          <div class="p-node p-node-mem"><div class="p-node-icon">⊞</div><div class="p-node-name">Hybrid</div><div class="p-node-sub">HybridMemory API</div></div>
+          <div class="p-node p-node-mem"><div class="p-node-icon">▤</div><div class="p-node-name">Sessions</div><div class="p-node-sub">SQLite</div></div>
+        </div>
+      </div>
+      <div class="pipeline-wrap" style="margin-top:20px">
+        <div class="pipeline-label">Stack</div>
+        <div class="pipeline-row" style="gap:8px;flex-wrap:wrap">
+          <div class="stack-pill">FastAPI</div><div class="stack-pill">LangChain</div><div class="stack-pill">CrewAI</div>
+          <div class="stack-pill">LangGraph</div><div class="stack-pill">ChromaDB</div><div class="stack-pill">SQLite</div>
+          <div class="stack-pill">Python 3.11</div><div class="stack-pill">88 Endpoints</div>
+          <div class="stack-pill">SSE Streaming</div><div class="stack-pill">JWT + BYOK Auth</div>
         </div>
       </div>
     </div>
-    <form class="chat-bar" onsubmit="studioSend(event)">
-      <div class="chat-bar-wrap">
-        <textarea id="studio-input" placeholder="Message the agent…" rows="1"
-          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();studioSend(event)}"
-          oninput="autoResize(this)"></textarea>
-      </div>
-      <button class="chat-send" type="submit" id="send-btn">Send</button>
-    </form>
+
   </section>
 
   <aside class="s-status">
@@ -647,6 +751,14 @@ function setMode(m){
   document.getElementById('btn-studio').classList.toggle('active',m==='studio');
   document.getElementById('btn-lab').classList.toggle('active',m==='lab');
   try{localStorage.setItem('agi_mode',m)}catch(_){}
+}
+
+/* ── Studio view toggle ── */
+function setStudioView(v){
+  document.getElementById('studio-chat-view').hidden=(v!=='chat');
+  document.getElementById('studio-pipeline-view').hidden=(v!=='pipeline');
+  document.getElementById('view-chat-btn').classList.toggle('active',v==='chat');
+  document.getElementById('view-pipeline-btn').classList.toggle('active',v==='pipeline');
 }
 
 /* ── Studio: agents ── */
