@@ -4,174 +4,297 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>AGI System</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap">
   <style>
-/* ── tokens ──────────────────────────────────────────────── */
 :root {
-  --bg:         #070d1a;
+  --bg:         #060c18;
   --surface:    #0d1628;
-  --surface-hi: #132038;
+  --surface-hi: #122034;
+  --surface-xl: #172743;
   --border:     #1c2e4a;
   --border-hi:  #243d61;
   --accent:     #00c8ff;
-  --accent-dim: rgba(0,200,255,.08);
+  --accent-dim: rgba(0,200,255,.07);
+  --accent-glo: rgba(0,200,255,.20);
   --success:    #00e5a0;
   --warn:       #ffb82e;
   --danger:     #ff4d6d;
   --fg:         #d8e8f8;
   --fg-2:       #9ab4d0;
-  --muted:      #4d6889;
-  --mono:       "IBM Plex Mono", "Fira Code", monospace;
-  --sans:       "IBM Plex Sans", system-ui, -apple-system, sans-serif;
-  --r:          5px;
-  --r-lg:       8px;
+  --fg-3:       #6a8aaa;
+  --muted:      #3d5878;
+  --mono:       "IBM Plex Mono","Fira Code",monospace;
+  --sans:       "IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  --r:          6px; --r-lg:10px; --r-xl:16px;
   color-scheme: dark;
 }
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { font-size: 14px; }
-body {
-  font-family: var(--sans);
-  background: var(--bg);
-  color: var(--fg);
-  min-height: 100vh;
-  padding-left:  max(0px, env(safe-area-inset-left, 0px));
-  padding-right: max(0px, env(safe-area-inset-right, 0px));
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px}
+body{
+  font-family:var(--sans);background:var(--bg);color:var(--fg);
+  min-height:100dvh;
+  padding-left:max(0px,env(safe-area-inset-left,0px));
+  padding-right:max(0px,env(safe-area-inset-right,0px));
 }
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background-image: radial-gradient(circle, #1a2e4a 1px, transparent 1px);
-  background-size: 28px 28px;
-  opacity: .35;
-  pointer-events: none;
-  z-index: 0;
+body::before{
+  content:"";position:fixed;inset:0;
+  background-image:radial-gradient(circle,#1a2e4a 1px,transparent 1px);
+  background-size:28px 28px;opacity:.22;pointer-events:none;z-index:0;
 }
-#app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
-header {
-  position: sticky;
-  top: env(safe-area-inset-top, 0px);
-  z-index: 50;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  padding: 12px max(16px, env(safe-area-inset-left, 0px));
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
+#app{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100dvh}
+
+/* ── Header ── */
+header{
+  position:sticky;top:0;z-index:50;
+  background:rgba(9,17,32,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:0 max(16px,env(safe-area-inset-left,0px));
+  display:flex;align-items:center;gap:12px;height:52px;flex-shrink:0;
 }
-.logo { font-family: var(--mono); font-size: 1rem; font-weight: 600; color: var(--accent); letter-spacing: -.5px; white-space: nowrap; }
-.logo span { color: var(--fg-2); font-weight: 400; }
-#status-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
-.chip { font-family: var(--mono); font-size: .7rem; padding: 3px 8px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface-hi); color: var(--fg-2); white-space: nowrap; }
-.chip.ok  { border-color: var(--success); color: var(--success); }
-.chip.warn{ border-color: var(--warn);    color: var(--warn);    }
-.chip.err { border-color: var(--danger);  color: var(--danger);  }
-.chip::before { content: "● "; font-size: .65rem; }
-#base-url-wrap { display: flex; align-items: center; gap: 6px; }
-#base-url-wrap label { font-family: var(--mono); font-size: .75rem; color: var(--fg-2); white-space: nowrap; }
-#base-url { font-family: var(--mono); font-size: .75rem; background: var(--bg); border: 1px solid var(--border); color: var(--fg); padding: 4px 8px; border-radius: var(--r); width: 200px; }
-#base-url:focus { outline: none; border-color: var(--accent); }
-nav { background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; padding-left: max(16px, env(safe-area-inset-left, 0px)); }
-nav::-webkit-scrollbar { display: none; }
-.tab-list { display: flex; list-style: none; white-space: nowrap; }
-.tab-list li button { font-family: var(--mono); font-size: .75rem; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); background: none; border: none; border-bottom: 2px solid transparent; padding: 10px 14px; cursor: pointer; transition: color .15s, border-color .15s; }
-.tab-list li button:hover { color: var(--fg); }
-.tab-list li button.active { color: var(--accent); border-bottom-color: var(--accent); }
-main { flex: 1; padding: 20px max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1200px; width: 100%; margin: 0 auto; }
-.panel { display: none; }
-.panel.active { display: block; }
-.section-head { font-family: var(--mono); font-size: .7rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
-.section-head::after { content: ""; flex: 1; height: 1px; background: var(--border); }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; margin-bottom: 16px; }
-.card:hover { border-color: var(--border-hi); }
-.grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
-.grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
-.field { margin-bottom: 12px; }
-.field label { display: block; font-family: var(--mono); font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-2); margin-bottom: 5px; }
-input[type=text], input[type=number], select, textarea { width: 100%; font-family: var(--mono); font-size: .8rem; background: var(--bg); border: 1px solid var(--border); color: var(--fg); padding: 7px 10px; border-radius: var(--r); resize: vertical; }
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
-textarea { min-height: 80px; }
-.btn { font-family: var(--mono); font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 7px 16px; border-radius: var(--r); border: 1px solid transparent; cursor: pointer; transition: opacity .15s, filter .15s; white-space: nowrap; }
-.btn:hover { filter: brightness(1.15); }
-.btn:active { filter: brightness(.9); }
-.btn-primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
-.btn-ghost   { background: transparent; color: var(--fg-2); border-color: var(--border); }
-.btn-ghost:hover { color: var(--fg); border-color: var(--border-hi); }
-.btn-danger  { background: transparent; color: var(--danger); border-color: var(--danger); }
-.btn-sm { padding: 4px 10px; font-size: .7rem; }
-.btn-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.out { font-family: var(--mono); font-size: .75rem; background: #020810; border: 1px solid var(--border); border-radius: var(--r); padding: 12px; min-height: 60px; max-height: 400px; overflow-y: auto; color: #7fff7f; white-space: pre-wrap; word-break: break-all; line-height: 1.6; }
-.out .err-line { color: var(--danger); }
-.out .info-line { color: var(--accent); }
-.out .muted-line { color: var(--muted); }
-.stat-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
-.stat-tile .label { font-family: var(--mono); font-size: .65rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.stat-tile .value { font-family: var(--mono); font-size: 1.5rem; font-weight: 600; color: var(--accent); line-height: 1.2; }
-.stat-tile .sub { font-size: .72rem; color: var(--fg-2); }
-.comp-list { display: flex; flex-direction: column; gap: 6px; }
-.comp-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: var(--surface-hi); border-radius: var(--r); font-family: var(--mono); font-size: .75rem; }
-.comp-row .name { color: var(--fg-2); }
-.comp-row .status { font-weight: 600; }
-.comp-row .status.ok    { color: var(--success); }
-.comp-row .status.warn  { color: var(--warn); }
-.comp-row .status.err   { color: var(--danger); }
-.comp-row .status.muted { color: var(--muted); }
-.agent-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px; }
-.agent-card h3 { font-family: var(--mono); font-size: .8rem; font-weight: 600; color: var(--fg); margin-bottom: 4px; }
-.agent-card .type { font-family: var(--mono); font-size: .65rem; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
-.agent-card .desc { font-size: .8rem; color: var(--fg-2); line-height: 1.5; }
-.agent-card .actions { margin-top: 10px; }
-.task-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; background: var(--surface-hi); border-radius: var(--r); margin-bottom: 6px; font-size: .8rem; }
-.task-row .tid { font-family: var(--mono); font-size: .65rem; color: var(--muted); flex-shrink: 0; min-width: 80px; }
-.task-row .obj { flex: 1; color: var(--fg); min-width: 0; }
-.task-badge { font-family: var(--mono); font-size: .65rem; font-weight: 600; padding: 2px 7px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; }
-.task-badge.completed { background: rgba(0,229,160,.12); color: var(--success); }
-.task-badge.running   { background: rgba(0,200,255,.12); color: var(--accent); }
-.task-badge.pending   { background: rgba(255,184,46,.1);  color: var(--warn); }
-.task-badge.failed    { background: rgba(255,77,109,.12); color: var(--danger); }
-.task-badge.cancelled { background: rgba(77,104,137,.2);  color: var(--muted); }
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: var(--bg); }
-::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
-@media (max-width: 480px) {
-  .stat-tile .value { font-size: 1.2rem; }
-  header { gap: 10px; }
-  #base-url { width: 140px; }
+.logo{font-family:var(--mono);font-size:.95rem;font-weight:600;color:var(--accent);letter-spacing:-.5px;white-space:nowrap;display:flex;align-items:center;gap:7px}
+.logo-pulse{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0;transition:background .4s,box-shadow .4s}
+.logo-pulse.ok{background:var(--success);box-shadow:0 0 8px var(--success)}
+.logo-pulse.err{background:var(--danger);box-shadow:0 0 8px var(--danger)}
+.logo span{color:var(--fg-2);font-weight:400}
+.mode-toggle{display:flex;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:3px;flex-shrink:0}
+.mode-toggle button{font-family:var(--mono);font-size:.7rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:4px 12px;border-radius:14px;border:none;cursor:pointer;transition:all .2s;color:var(--muted);background:transparent}
+.mode-toggle button.active{background:var(--accent);color:var(--bg);box-shadow:0 0 10px var(--accent-glo)}
+#status-bar{display:flex;align-items:center;gap:8px;margin-left:auto}
+.chip{font-family:var(--mono);font-size:.68rem;padding:3px 8px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--fg-2);white-space:nowrap}
+.chip.ok{border-color:var(--success);color:var(--success)}.chip.warn{border-color:var(--warn);color:var(--warn)}.chip.err{border-color:var(--danger);color:var(--danger)}
+.chip::before{content:"● ";font-size:.6rem}
+#base-url-wrap{display:flex;align-items:center;gap:5px}
+#base-url-wrap label{font-family:var(--mono);font-size:.7rem;color:var(--fg-3)}
+#base-url{font-family:var(--mono);font-size:.7rem;background:var(--bg);border:1px solid var(--border);color:var(--fg);padding:4px 8px;border-radius:var(--r);width:180px}
+#base-url:focus{outline:none;border-color:var(--accent)}
+
+/* ── Mode containers ── */
+#mode-studio{display:flex;flex:1;min-height:0;overflow:hidden}
+#mode-lab{display:flex;flex-direction:column;flex:1;min-height:0}
+[hidden]{display:none!important}
+
+/* ── Studio: Agent Sidebar ── */
+.s-sidebar{
+  width:220px;flex-shrink:0;
+  background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;
+}
+.s-sidebar-title{padding:14px 12px 8px;font-family:var(--mono);font-size:.62rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);flex-shrink:0}
+.ag-item{display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer;border-bottom:1px solid rgba(28,46,74,.4);transition:background .15s;border-left:2px solid transparent}
+.ag-item:hover{background:var(--surface-hi)}
+.ag-item.active{background:var(--accent-dim);border-left-color:var(--accent)}
+.ag-icon{width:30px;height:30px;border-radius:var(--r);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-family:var(--mono);background:var(--surface-xl);border:1px solid var(--border);transition:all .15s}
+.ag-item.active .ag-icon{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+.ag-info{min-width:0}
+.ag-name{font-family:var(--mono);font-size:.75rem;font-weight:600;color:var(--fg);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-desc{font-size:.7rem;color:var(--fg-3);line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* ── Studio: Chat Area ── */
+.s-chat{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.chat-msgs{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:14px}
+.msg{display:flex;gap:10px}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg-bubble{padding:10px 14px;border-radius:var(--r-lg);line-height:1.65;font-size:.85rem;max-width:580px;word-break:break-word}
+.msg.assistant .msg-bubble{background:var(--surface);border:1px solid var(--border);color:var(--fg)}
+.msg.user .msg-bubble{background:var(--accent-dim);border:1px solid var(--accent);color:var(--fg);border-radius:var(--r-lg) var(--r-lg) var(--r) var(--r-lg)}
+.msg-avatar{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-family:var(--mono);font-weight:600;background:var(--surface-xl);border:1px solid var(--border);color:var(--fg-2)}
+.msg.user .msg-avatar{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+.msg-meta{font-family:var(--mono);font-size:.62rem;color:var(--muted);margin-top:4px;padding:0 2px}
+.msg.user .msg-meta{text-align:right}
+.welcome{align-self:center;text-align:center;padding:48px 20px;max-width:400px}
+.welcome .w-icon{font-size:2.2rem;margin-bottom:16px}
+.welcome h2{font-family:var(--mono);font-size:1rem;color:var(--accent);margin-bottom:8px}
+.welcome p{color:var(--fg-2);font-size:.85rem;line-height:1.65}
+.suggestions{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:18px}
+.sug-pill{font-family:var(--mono);font-size:.7rem;padding:5px 12px;border:1px solid var(--border);border-radius:20px;color:var(--fg-2);cursor:pointer;background:var(--surface);transition:all .15s}
+.sug-pill:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+.typing{display:flex;align-items:center;gap:4px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);width:fit-content}
+.typing-dot{width:5px;height:5px;border-radius:50%;background:var(--fg-3);animation:td .8s infinite ease-in-out}
+.typing-dot:nth-child(2){animation-delay:.15s}.typing-dot:nth-child(3){animation-delay:.3s}
+@keyframes td{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+
+/* ── Studio: Input Bar ── */
+.chat-bar{padding:12px 20px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px));background:rgba(9,17,32,.96);border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end;flex-shrink:0}
+.chat-bar-wrap{flex:1}
+#studio-input{width:100%;font-family:var(--sans);font-size:.85rem;background:var(--surface);border:1px solid var(--border);color:var(--fg);padding:9px 14px;border-radius:var(--r-lg);resize:none;min-height:42px;max-height:160px;overflow-y:auto;line-height:1.55;transition:border-color .15s}
+#studio-input:focus{outline:none;border-color:var(--accent)}
+.chat-send{font-family:var(--mono);font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:9px 18px;border-radius:var(--r-lg);border:none;cursor:pointer;background:var(--accent);color:var(--bg);transition:opacity .15s,box-shadow .15s;flex-shrink:0;white-space:nowrap}
+.chat-send:hover{box-shadow:0 0 16px var(--accent-glo)}
+.chat-send:disabled{opacity:.35;cursor:default}
+
+/* ── Studio: Status Panel ── */
+.s-status{width:200px;flex-shrink:0;background:var(--surface);border-left:1px solid var(--border);overflow-y:auto;padding:16px 12px}
+.ss-title{font-family:var(--mono);font-size:.62rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.ss-badge{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:.72rem;font-weight:600;padding:4px 10px;border-radius:20px;margin-bottom:12px;border:1px solid var(--border);background:var(--surface-hi);color:var(--fg-2)}
+.ss-badge::before{content:"●";font-size:.6rem}
+.ss-badge.ok{border-color:var(--success);color:var(--success)}.ss-badge.warn{border-color:var(--warn);color:var(--warn)}.ss-badge.err{border-color:var(--danger);color:var(--danger)}
+.ss-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(28,46,74,.35);font-size:.72rem}
+.ss-row .n{color:var(--fg-3);font-family:var(--mono)}.ss-row .v{font-family:var(--mono);font-size:.68rem}
+.v.ok{color:var(--success)}.v.warn{color:var(--warn)}.v.err{color:var(--danger)}.v.muted{color:var(--muted)}
+
+/* ── Lab Mode ── */
+#lab-nav{background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none;padding-left:max(16px,env(safe-area-inset-left,0px));flex-shrink:0}
+#lab-nav::-webkit-scrollbar{display:none}
+.tab-list{display:flex;list-style:none;white-space:nowrap}
+.tab-list li button{font-family:var(--mono);font-size:.7rem;font-weight:500;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);background:none;border:none;border-bottom:2px solid transparent;padding:10px 13px;cursor:pointer;transition:color .15s,border-color .15s;display:flex;align-items:center;gap:5px}
+.tab-list li button:hover{color:var(--fg)}
+.tab-list li button.active{color:var(--accent);border-bottom-color:var(--accent)}
+.t-ic{font-size:.8rem;opacity:.8}
+#lab-main{flex:1;padding:20px max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1200px;width:100%;margin:0 auto;overflow-y:auto}
+.panel{display:none}.panel.active{display:block}
+
+/* ── Shared Lab Styles ── */
+.section-head{font-family:var(--mono);font-size:.68rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.section-head::after{content:"";flex:1;height:1px;background:var(--border)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:16px;margin-bottom:16px;transition:border-color .15s}
+.card:hover{border-color:var(--border-hi)}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.field{margin-bottom:12px}
+.field label{display:block;font-family:var(--mono);font-size:.68rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-2);margin-bottom:5px}
+input[type=text],input[type=number],select,textarea{width:100%;font-family:var(--mono);font-size:.8rem;background:var(--bg);border:1px solid var(--border);color:var(--fg);padding:7px 10px;border-radius:var(--r);resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+textarea{min-height:80px}
+.btn{font-family:var(--mono);font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:7px 16px;border-radius:var(--r);border:1px solid transparent;cursor:pointer;transition:opacity .15s,filter .15s,box-shadow .15s;white-space:nowrap}
+.btn:hover{filter:brightness(1.12)}.btn:active{filter:brightness(.9)}
+.btn-primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btn-primary:hover{box-shadow:0 0 10px var(--accent-glo)}
+.btn-ghost{background:transparent;color:var(--fg-2);border-color:var(--border)}
+.btn-ghost:hover{color:var(--fg);border-color:var(--border-hi)}
+.btn-danger{background:transparent;color:var(--danger);border-color:var(--danger)}
+.btn-sm{padding:4px 10px;font-size:.68rem}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.out{font-family:var(--mono);font-size:.74rem;background:#020810;border:1px solid var(--border);border-radius:var(--r);padding:12px;min-height:60px;max-height:400px;overflow-y:auto;color:#7fff7f;white-space:pre-wrap;word-break:break-all;line-height:1.6}
+.out .err-line{color:var(--danger)}.out .info-line{color:var(--accent)}.out .muted-line{color:var(--muted)}
+.stat-tile{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;display:flex;flex-direction:column;gap:4px;transition:border-color .15s}
+.stat-tile:hover{border-color:var(--border-hi)}
+.stat-tile .label{font-family:var(--mono);font-size:.62rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.stat-tile .value{font-family:var(--mono);font-size:1.4rem;font-weight:600;color:var(--accent);line-height:1.2}
+.stat-tile .sub{font-size:.72rem;color:var(--fg-2)}
+.comp-list{display:flex;flex-direction:column;gap:5px}
+.comp-row{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:var(--surface-hi);border-radius:var(--r);font-family:var(--mono);font-size:.74rem}
+.comp-row .name{color:var(--fg-2)}.comp-row .status{font-weight:600}
+.comp-row .status.ok{color:var(--success)}.comp-row .status.warn{color:var(--warn)}.comp-row .status.err{color:var(--danger)}.comp-row .status.muted{color:var(--muted)}
+.agent-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;transition:border-color .15s}
+.agent-card:hover{border-color:var(--border-hi)}
+.agent-card h3{font-family:var(--mono);font-size:.8rem;font-weight:600;color:var(--fg);margin-bottom:3px}
+.agent-card .type{font-family:var(--mono);font-size:.62rem;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px}
+.agent-card .desc{font-size:.8rem;color:var(--fg-2);line-height:1.5}
+.agent-card .actions{margin-top:10px}
+.task-row{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:var(--surface-hi);border-radius:var(--r);margin-bottom:5px;font-size:.8rem}
+.task-row .tid{font-family:var(--mono);font-size:.62rem;color:var(--muted);flex-shrink:0;min-width:80px}
+.task-row .obj{flex:1;color:var(--fg);min-width:0}
+.task-badge{font-family:var(--mono);font-size:.62rem;font-weight:600;padding:2px 7px;border-radius:20px;white-space:nowrap;flex-shrink:0}
+.task-badge.completed{background:rgba(0,229,160,.1);color:var(--success)}
+.task-badge.running{background:rgba(0,200,255,.1);color:var(--accent)}
+.task-badge.pending{background:rgba(255,184,46,.08);color:var(--warn)}
+.task-badge.failed{background:rgba(255,77,109,.1);color:var(--danger)}
+.task-badge.cancelled{background:rgba(77,104,137,.15);color:var(--muted)}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border-hi);border-radius:3px}
+
+@media(max-width:900px){.s-status{display:none}}
+@media(max-width:600px){
+  .s-sidebar{width:52px}
+  .ag-info{display:none}
+  .ag-icon{width:36px;height:36px}
+  #base-url{width:120px}
+  .stat-tile .value{font-size:1.1rem}
 }
   </style>
 </head>
 <body>
 <div id="app">
+
+<!-- ── Header ───────────────────────────────────────── -->
 <header>
-  <div class="logo">AGI<span>_system</span></div>
+  <div class="logo">
+    <div class="logo-pulse" id="logo-pulse"></div>
+    AGI<span>_system</span>
+  </div>
+  <div class="mode-toggle">
+    <button id="btn-studio" class="active" onclick="setMode('studio')">Studio</button>
+    <button id="btn-lab" onclick="setMode('lab')">Lab</button>
+  </div>
   <div id="status-bar">
     <span id="hc-chip" class="chip">checking…</span>
     <span id="uptime-chip" class="chip" hidden></span>
   </div>
   <div id="base-url-wrap">
-    <label for="base-url">base</label>
+    <label for="base-url">api</label>
     <input id="base-url" type="text" value="" placeholder="http://localhost:8000">
   </div>
 </header>
-<nav>
+
+<!-- ══════════════════════════════════════════════════ -->
+<!--  STUDIO                                           -->
+<!-- ══════════════════════════════════════════════════ -->
+<div id="mode-studio">
+
+  <aside class="s-sidebar">
+    <div class="s-sidebar-title">Agents</div>
+    <div id="studio-agent-list"></div>
+  </aside>
+
+  <section class="s-chat">
+    <div class="chat-msgs" id="chat-msgs">
+      <div class="welcome" id="welcome-card">
+        <div class="w-icon">✦</div>
+        <h2>AGI System</h2>
+        <p>Powered by LangChain &amp; CrewAI. Select an agent and start a conversation.</p>
+        <div class="suggestions">
+          <span class="sug-pill" onclick="useSuggestion(this)">Research a topic for me</span>
+          <span class="sug-pill" onclick="useSuggestion(this)">Help me build a plan</span>
+          <span class="sug-pill" onclick="useSuggestion(this)">Analyze some data</span>
+          <span class="sug-pill" onclick="useSuggestion(this)">Write a report</span>
+          <span class="sug-pill" onclick="useSuggestion(this)">Review my code</span>
+        </div>
+      </div>
+    </div>
+    <form class="chat-bar" onsubmit="studioSend(event)">
+      <div class="chat-bar-wrap">
+        <textarea id="studio-input" placeholder="Message the agent…" rows="1"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();studioSend(event)}"
+          oninput="autoResize(this)"></textarea>
+      </div>
+      <button class="chat-send" type="submit" id="send-btn">Send</button>
+    </form>
+  </section>
+
+  <aside class="s-status">
+    <div class="ss-title">System</div>
+    <div id="ss-badge" class="ss-badge">checking</div>
+    <div class="ss-row"><span class="n">uptime</span><span class="v" id="ss-uptime">—</span></div>
+    <br>
+    <div class="ss-title" style="margin-top:4px">Components</div>
+    <div id="ss-comps"></div>
+  </aside>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════ -->
+<!--  LAB                                              -->
+<!-- ══════════════════════════════════════════════════ -->
+<div id="mode-lab" hidden>
+<nav id="lab-nav">
   <ul class="tab-list" id="tab-list">
-    <li><button class="active" data-tab="health">health</button></li>
-    <li><button data-tab="agents">agents</button></li>
-    <li><button data-tab="tasks">tasks</button></li>
-    <li><button data-tab="crew">crew</button></li>
-    <li><button data-tab="stream">stream</button></li>
-    <li><button data-tab="memory">memory</button></li>
-    <li><button data-tab="ide">ide</button></li>
-    <li><button data-tab="cde">cde</button></li>
-    <li><button data-tab="platform">platform</button></li>
-    <li><button data-tab="kally">kally</button></li>
-    <li><button data-tab="sessions">sessions</button></li>
-    <li><button data-tab="webhooks">webhooks</button></li>
-    <li><button data-tab="eval">eval</button></li>
+    <li><button class="active" data-tab="health"><span class="t-ic">◉</span>health</button></li>
+    <li><button data-tab="agents"><span class="t-ic">◈</span>agents</button></li>
+    <li><button data-tab="tasks"><span class="t-ic">▤</span>tasks</button></li>
+    <li><button data-tab="crew"><span class="t-ic">⊹</span>crew</button></li>
+    <li><button data-tab="stream"><span class="t-ic">▷</span>stream</button></li>
+    <li><button data-tab="memory"><span class="t-ic">◎</span>memory</button></li>
+    <li><button data-tab="ide"><span class="t-ic">⌥</span>ide</button></li>
+    <li><button data-tab="cde"><span class="t-ic">⚙</span>cde</button></li>
+    <li><button data-tab="platform"><span class="t-ic">⊞</span>platform</button></li>
+    <li><button data-tab="kally"><span class="t-ic">✦</span>kally</button></li>
+    <li><button data-tab="sessions"><span class="t-ic">◫</span>sessions</button></li>
+    <li><button data-tab="webhooks"><span class="t-ic">↗</span>webhooks</button></li>
+    <li><button data-tab="eval"><span class="t-ic">◇</span>eval</button></li>
   </ul>
 </nav>
-<main>
+<main id="lab-main">
 
 <!-- HEALTH -->
 <div class="panel active" id="panel-health">
@@ -201,14 +324,10 @@ textarea { min-height: 80px; }
       <div class="field"><label>name</label><input type="text" id="ag-name" placeholder="my_agent"></div>
       <div class="field"><label>agent type</label>
         <select id="ag-type">
-          <option value="research">research</option>
-          <option value="analysis">analysis</option>
-          <option value="writing">writing</option>
-          <option value="review">review</option>
-          <option value="coding">coding</option>
-          <option value="planning">planning</option>
-          <option value="summarization">summarization</option>
-          <option value="execution">execution</option>
+          <option value="research">research</option><option value="analysis">analysis</option>
+          <option value="writing">writing</option><option value="review">review</option>
+          <option value="coding">coding</option><option value="planning">planning</option>
+          <option value="summarization">summarization</option><option value="execution">execution</option>
         </select>
       </div>
       <div class="field"><label>description</label><input type="text" id="ag-desc" placeholder="What this agent does"></div>
@@ -334,12 +453,9 @@ textarea { min-height: 80px; }
       <div class="section-head" style="margin-bottom:12px">analyse code</div>
       <div class="field"><label>language</label>
         <select id="ide-lang">
-          <option value="python">python</option>
-          <option value="javascript">javascript</option>
-          <option value="typescript">typescript</option>
-          <option value="go">go</option>
-          <option value="rust">rust</option>
-          <option value="java">java</option>
+          <option value="python">python</option><option value="javascript">javascript</option>
+          <option value="typescript">typescript</option><option value="go">go</option>
+          <option value="rust">rust</option><option value="java">java</option>
         </select>
       </div>
       <div class="field"><label>code</label><textarea id="ide-code" style="min-height:140px;font-family:var(--mono);font-size:.75rem" placeholder="def hello():\n    return 'world'"></textarea></div>
@@ -355,10 +471,8 @@ textarea { min-height: 80px; }
       <div class="field"><label>description</label><textarea id="ide-gen-desc" placeholder="A Python function that validates email addresses…"></textarea></div>
       <div class="field"><label>language</label>
         <select id="ide-gen-lang">
-          <option value="python">python</option>
-          <option value="javascript">javascript</option>
-          <option value="typescript">typescript</option>
-          <option value="go">go</option>
+          <option value="python">python</option><option value="javascript">javascript</option>
+          <option value="typescript">typescript</option><option value="go">go</option>
         </select>
       </div>
       <div class="btn-group"><button class="btn btn-primary" onclick="ideGenerate()">generate</button></div>
@@ -375,9 +489,7 @@ textarea { min-height: 80px; }
       <div class="section-head" style="margin-bottom:12px">execute code</div>
       <div class="field"><label>language</label>
         <select id="cde-lang">
-          <option value="python">python</option>
-          <option value="javascript">javascript</option>
-          <option value="bash">bash</option>
+          <option value="python">python</option><option value="javascript">javascript</option><option value="bash">bash</option>
         </select>
       </div>
       <div class="field"><label>code</label><textarea id="cde-code" style="min-height:140px;font-family:var(--mono);font-size:.75rem" placeholder="print('hello world')"></textarea></div>
@@ -389,9 +501,7 @@ textarea { min-height: 80px; }
       <div class="field"><label>test file path</label><input type="text" id="cde-test-path" placeholder="tests/test_example.py"></div>
       <div class="field"><label>framework</label>
         <select id="cde-test-fw">
-          <option value="pytest">pytest</option>
-          <option value="unittest">unittest</option>
-          <option value="jest">jest</option>
+          <option value="pytest">pytest</option><option value="unittest">unittest</option><option value="jest">jest</option>
         </select>
       </div>
       <div class="btn-group"><button class="btn btn-primary" onclick="cdeRunTests()">run tests</button></div>
@@ -413,14 +523,10 @@ textarea { min-height: 80px; }
       <div class="field"><label>name</label><input type="text" id="tool-name" placeholder="my_tool"></div>
       <div class="field"><label>category</label>
         <select id="tool-cat">
-          <option value="ci_cd">ci_cd</option>
-          <option value="code_quality">code_quality</option>
-          <option value="testing">testing</option>
-          <option value="deployment">deployment</option>
-          <option value="monitoring">monitoring</option>
-          <option value="security">security</option>
-          <option value="documentation">documentation</option>
-          <option value="general">general</option>
+          <option value="ci_cd">ci_cd</option><option value="code_quality">code_quality</option>
+          <option value="testing">testing</option><option value="deployment">deployment</option>
+          <option value="monitoring">monitoring</option><option value="security">security</option>
+          <option value="documentation">documentation</option><option value="general">general</option>
         </select>
       </div>
       <div class="field"><label>description</label><input type="text" id="tool-desc" placeholder="What this tool does"></div>
@@ -510,306 +616,318 @@ textarea { min-height: 80px; }
 </div>
 
 </main>
-</div>
+</div><!-- /mode-lab -->
+
+</div><!-- /app -->
 
 <script>
-function base() { return (document.getElementById('base-url').value || '').replace(/\/$/, ''); }
-function out(id, txt) { const el = document.getElementById(id); if (!el) return; el.style.display = ''; el.textContent = typeof txt === 'object' ? JSON.stringify(txt, null, 2) : String(txt); }
-function outAppend(id, line, cls) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.style.display = '';
-  const span = document.createElement('span');
-  if (cls) span.className = cls;
-  span.textContent = line + '\n';
-  el.appendChild(span);
-  el.scrollTop = el.scrollHeight;
+/* ── Helpers ── */
+function base(){return(document.getElementById('base-url').value||'').replace(/\/$/,'')}
+function out(id,txt){const el=document.getElementById(id);if(!el)return;el.style.display='';el.textContent=typeof txt==='object'?JSON.stringify(txt,null,2):String(txt)}
+function outAppend(id,line,cls){
+  const el=document.getElementById(id);if(!el)return;el.style.display='';
+  const sp=document.createElement('span');if(cls)sp.className=cls;sp.textContent=line+'\n';el.appendChild(sp);el.scrollTop=el.scrollHeight;
 }
-async function api(path, opts = {}) {
-  const r = await fetch(base() + path, opts);
-  if (!r.ok) { const t = await r.text(); throw new Error('HTTP ' + r.status + ': ' + t); }
-  const ct = r.headers.get('content-type') || '';
-  return ct.includes('application/json') ? r.json() : r.text();
+async function api(path,opts={}){
+  const r=await fetch(base()+path,opts);
+  if(!r.ok){const t=await r.text();throw new Error('HTTP '+r.status+': '+t)}
+  const ct=r.headers.get('content-type')||'';
+  return ct.includes('application/json')?r.json():r.text();
 }
-async function apid(method, path, body) {
-  return api(path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+async function apid(method,path,body){
+  return api(path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
 }
-document.querySelectorAll('#tab-list button').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#tab-list button').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
-  });
-});
-try { const s = localStorage.getItem('agi_base_url'); if (s) document.getElementById('base-url').value = s; } catch(_) {}
-document.getElementById('base-url').addEventListener('change', e => { try { localStorage.setItem('agi_base_url', e.target.value); } catch(_) {} });
 
-async function loadHealth() {
-  try {
-    const d = await api('/health/detailed');
-    document.getElementById('hs-status').textContent = d.status || '—';
-    document.getElementById('hs-status').style.color = d.status === 'healthy' ? 'var(--success)' : 'var(--warn)';
-    document.getElementById('hs-uptime').textContent = Math.round(d.uptime_seconds || 0);
-    const comps = d.components || {};
-    document.getElementById('hs-comps').textContent = Object.keys(comps).length;
-    const list = document.getElementById('comp-list');
-    list.innerHTML = '';
-    for (const [name, info] of Object.entries(comps)) {
-      const s = (typeof info === 'object' ? info.status : String(info)) || 'unknown';
-      const cls = s === 'healthy' ? 'ok' : (s === 'not_configured' || s === 'mock_mode' || s === 'unavailable') ? 'muted' : 'err';
-      const extra = typeof info === 'object' && info.agents ? ' [' + info.agents.join(', ') + ']' : '';
-      list.innerHTML += '<div class="comp-row"><span class="name">' + name + '</span><span class="status ' + cls + '">● ' + s + extra + '</span></div>';
-    }
-    const chip = document.getElementById('hc-chip');
-    chip.textContent = d.status || '—';
-    chip.className = 'chip ' + (d.status === 'healthy' ? 'ok' : 'warn');
-    const up = document.getElementById('uptime-chip');
-    up.textContent = '↑ ' + Math.round(d.uptime_seconds || 0) + 's';
-    up.hidden = false;
-  } catch(e) {
-    const chip = document.getElementById('hc-chip');
-    chip.textContent = 'unreachable';
-    chip.className = 'chip err';
-    document.getElementById('comp-list').innerHTML = '<div class="comp-row"><span class="name" style="color:var(--danger)">' + e.message + '</span></div>';
+/* ── Mode toggle ── */
+let _mode='studio';
+function setMode(m){
+  _mode=m;
+  document.getElementById('mode-studio').hidden=(m!=='studio');
+  document.getElementById('mode-lab').hidden=(m!=='lab');
+  document.getElementById('btn-studio').classList.toggle('active',m==='studio');
+  document.getElementById('btn-lab').classList.toggle('active',m==='lab');
+  try{localStorage.setItem('agi_mode',m)}catch(_){}
+}
+
+/* ── Studio: agents ── */
+const STUDIO_AGENTS=[
+  {key:'kally',       icon:'✦', label:'Kally',     desc:'Your AGI assistant — ask anything',         ep:'kally'},
+  {key:'planning',    icon:'◈', label:'Planning',  desc:'Strategic planning & task decomposition',   ep:'planning_agent'},
+  {key:'research',    icon:'⊙', label:'Research',  desc:'Deep research & information gathering',     ep:'research_agent'},
+  {key:'analysis',    icon:'▸', label:'Analysis',  desc:'Data analysis & insights',                  ep:'analysis_agent'},
+  {key:'coding',      icon:'⌥', label:'Coding',    desc:'Code generation & review',                  ep:'coding_agent'},
+  {key:'writing',     icon:'✎', label:'Writing',   desc:'Content creation & editing',                ep:'writing_agent'},
+];
+let _activeAgent=STUDIO_AGENTS[0];
+let _chatHistory=[];
+
+function renderAgentSidebar(){
+  const list=document.getElementById('studio-agent-list');
+  list.innerHTML=STUDIO_AGENTS.map(a=>`
+    <div class="ag-item${a.key===_activeAgent.key?' active':''}" onclick="selectAgent('${a.key}')">
+      <div class="ag-icon">${a.icon}</div>
+      <div class="ag-info">
+        <div class="ag-name">${a.label}</div>
+        <div class="ag-desc">${a.desc}</div>
+      </div>
+    </div>`).join('');
+}
+function selectAgent(key){
+  _activeAgent=STUDIO_AGENTS.find(a=>a.key===key)||STUDIO_AGENTS[0];
+  renderAgentSidebar();
+  document.getElementById('studio-input').focus();
+}
+
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,160)+'px'}
+
+function useSuggestion(el){
+  document.getElementById('studio-input').value=el.textContent;
+  document.getElementById('studio-input').focus();
+}
+
+function appendMsg(role,content,agentLabel){
+  const wc=document.getElementById('welcome-card');
+  if(wc)wc.remove();
+  const msgs=document.getElementById('chat-msgs');
+  const isUser=role==='user';
+  const ts=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const avatarText=isUser?'you':(agentLabel||_activeAgent.icon).slice(0,3);
+  const div=document.createElement('div');
+  div.className='msg '+(isUser?'user':'assistant');
+  div.innerHTML=`
+    <div class="msg-avatar">${avatarText}</div>
+    <div>
+      <div class="msg-bubble">${escHtml(content)}</div>
+      <div class="msg-meta">${isUser?'':((agentLabel||_activeAgent.label)+' · ')}${ts}</div>
+    </div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+  return div;
+}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function showTyping(){
+  const msgs=document.getElementById('chat-msgs');
+  const div=document.createElement('div');
+  div.className='msg assistant';div.id='typing-indicator';
+  div.innerHTML='<div class="msg-avatar">'+escHtml(_activeAgent.icon)+'</div><div class="typing"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+  msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;
+}
+function removeTyping(){const t=document.getElementById('typing-indicator');if(t)t.remove()}
+
+async function studioSend(e){
+  if(e&&e.preventDefault)e.preventDefault();
+  const inp=document.getElementById('studio-input');
+  const msg=inp.value.trim();if(!msg)return;
+  inp.value='';inp.style.height='auto';
+  document.getElementById('send-btn').disabled=true;
+  appendMsg('user',msg);
+  showTyping();
+  try{
+    const d=await apid('POST','/api/v1/agents/'+_activeAgent.ep+'/run',{task:msg,parameters:{}});
+    removeTyping();
+    const reply=d.response||d.result||d.content||(typeof d==='string'?d:JSON.stringify(d,null,2));
+    appendMsg('assistant',reply,_activeAgent.label);
+  }catch(err){
+    removeTyping();
+    appendMsg('assistant','Error: '+err.message,_activeAgent.label);
+  }finally{
+    document.getElementById('send-btn').disabled=false;
+    inp.focus();
   }
 }
 
-async function loadAgents() {
-  try {
-    const d = await api('/api/v1/agents');
-    const grid = document.getElementById('agents-grid');
-    const agents = d.agents || [];
-    if (!agents.length) { grid.innerHTML = '<div class="card"><div style="color:var(--muted);font-family:var(--mono);font-size:.75rem">no agents registered</div></div>'; return; }
-    grid.innerHTML = agents.map(a => {
-      const name = a.name || (a.config && a.config.name) || 'unnamed';
-      const type = (a.config && a.config.agent_type) || a.agent_type || '—';
-      const desc = (a.config && a.config.description) || a.description || '—';
-      return '<div class="agent-card"><h3>' + name + '</h3><div class="type">' + type + '</div><div class="desc">' + desc + '</div><div class="actions btn-group"><button class="btn btn-ghost btn-sm" onclick="runAgentByName(\'' + name + '\')">run</button><button class="btn btn-danger btn-sm" onclick="deleteAgent(\'' + name + '\')">remove</button></div></div>';
+/* ── Shared health (drives both header chips + Studio status panel) ── */
+async function loadHealth(){
+  try{
+    const d=await api('/health/detailed');
+    const st=d.status||'unknown';
+    const ok=st==='healthy';
+    /* header chips */
+    const chip=document.getElementById('hc-chip');
+    chip.textContent=st;chip.className='chip '+(ok?'ok':'warn');
+    const up=document.getElementById('uptime-chip');
+    up.textContent='↑ '+Math.round(d.uptime_seconds||0)+'s';up.hidden=false;
+    /* logo pulse */
+    const lp=document.getElementById('logo-pulse');
+    lp.className='logo-pulse '+(ok?'ok':'warn');
+    /* lab health panel */
+    document.getElementById('hs-status').textContent=st;
+    document.getElementById('hs-status').style.color=ok?'var(--success)':'var(--warn)';
+    document.getElementById('hs-uptime').textContent=Math.round(d.uptime_seconds||0);
+    const comps=d.components||{};
+    document.getElementById('hs-comps').textContent=Object.keys(comps).length;
+    const list=document.getElementById('comp-list');list.innerHTML='';
+    for(const[name,info]of Object.entries(comps)){
+      const s=(typeof info==='object'?info.status:String(info))||'unknown';
+      const cls=s==='healthy'?'ok':(s==='not_configured'||s==='mock_mode'||s==='unavailable')?'muted':'err';
+      const extra=typeof info==='object'&&info.agents?' ['+info.agents.join(', ')+']':'';
+      list.innerHTML+='<div class="comp-row"><span class="name">'+name+'</span><span class="status '+cls+'">● '+s+extra+'</span></div>';
+    }
+    /* studio status panel */
+    const badge=document.getElementById('ss-badge');
+    badge.textContent=st;badge.className='ss-badge '+(ok?'ok':'warn');
+    document.getElementById('ss-uptime').textContent=Math.round(d.uptime_seconds||0)+'s';
+    const sc=document.getElementById('ss-comps');sc.innerHTML='';
+    for(const[name,info]of Object.entries(comps)){
+      const s=(typeof info==='object'?info.status:String(info))||'unknown';
+      const cls=s==='healthy'?'ok':(s==='not_configured'||s==='mock_mode'||s==='unavailable')?'muted':'err';
+      sc.innerHTML+='<div class="ss-row"><span class="n">'+name+'</span><span class="v '+cls+'">'+s+'</span></div>';
+    }
+  }catch(e){
+    document.getElementById('hc-chip').textContent='unreachable';
+    document.getElementById('hc-chip').className='chip err';
+    document.getElementById('logo-pulse').className='logo-pulse err';
+    document.getElementById('comp-list').innerHTML='<div class="comp-row"><span class="name" style="color:var(--danger)">'+e.message+'</span></div>';
+    const badge=document.getElementById('ss-badge');badge.textContent='unreachable';badge.className='ss-badge err';
+  }
+}
+
+/* ── Lab: agents ── */
+async function loadAgents(){
+  try{
+    const d=await api('/api/v1/agents');
+    const grid=document.getElementById('agents-grid');
+    const agents=d.agents||[];
+    if(!agents.length){grid.innerHTML='<div class="card"><div style="color:var(--muted);font-family:var(--mono);font-size:.75rem">no agents registered</div></div>';return}
+    grid.innerHTML=agents.map(a=>{
+      const name=a.name||(a.config&&a.config.name)||'unnamed';
+      const type=(a.config&&a.config.agent_type)||a.agent_type||'—';
+      const desc=(a.config&&a.config.description)||a.description||'—';
+      return'<div class="agent-card"><h3>'+name+'</h3><div class="type">'+type+'</div><div class="desc">'+desc+'</div><div class="actions btn-group"><button class="btn btn-ghost btn-sm" onclick="runAgentByName(\''+name+'\')">run</button><button class="btn btn-danger btn-sm" onclick="deleteAgent(\''+name+'\')">remove</button></div></div>';
     }).join('');
-  } catch(e) { document.getElementById('agents-grid').innerHTML = '<div class="card"><div style="color:var(--danger);font-family:var(--mono);font-size:.75rem">' + e.message + '</div></div>'; }
+  }catch(e){document.getElementById('agents-grid').innerHTML='<div class="card"><div style="color:var(--danger);font-family:var(--mono);font-size:.75rem">'+e.message+'</div></div>'}
 }
-function toggleRegisterForm() { const f = document.getElementById('register-form'); f.style.display = f.style.display === 'none' ? '' : 'none'; }
-async function registerAgent() {
-  try {
-    const d = await apid('POST', '/api/v1/agents', { name: document.getElementById('ag-name').value, agent_type: document.getElementById('ag-type').value, description: document.getElementById('ag-desc').value, max_iterations: +document.getElementById('ag-max-iter').value });
-    out('ag-reg-out', d); loadAgents();
-  } catch(e) { out('ag-reg-out', e.message); }
+function toggleRegisterForm(){const f=document.getElementById('register-form');f.style.display=f.style.display==='none'?'':'none'}
+async function registerAgent(){
+  try{const d=await apid('POST','/api/v1/agents',{name:document.getElementById('ag-name').value,agent_type:document.getElementById('ag-type').value,description:document.getElementById('ag-desc').value,max_iterations:+document.getElementById('ag-max-iter').value});out('ag-reg-out',d);loadAgents()}catch(e){out('ag-reg-out',e.message)}
 }
-async function runAgent() {
-  const name = document.getElementById('run-ag-name').value.trim();
-  const task = document.getElementById('run-ag-task').value.trim();
-  if (!name || !task) return;
-  try { const d = await apid('POST', '/api/v1/agents/' + name + '/run', { task, parameters: {} }); out('ag-run-out', d); }
-  catch(e) { out('ag-run-out', e.message); }
+async function runAgent(){
+  const name=document.getElementById('run-ag-name').value.trim();
+  const task=document.getElementById('run-ag-task').value.trim();
+  if(!name||!task)return;
+  try{const d=await apid('POST','/api/v1/agents/'+name+'/run',{task,parameters:{}});out('ag-run-out',d)}catch(e){out('ag-run-out',e.message)}
 }
-function runAgentByName(name) { document.getElementById('run-ag-name').value = name; }
-async function deleteAgent(name) { try { await api('/api/v1/agents/' + name, { method: 'DELETE' }); loadAgents(); } catch(e) { alert(e.message); } }
+function runAgentByName(name){document.getElementById('run-ag-name').value=name}
+async function deleteAgent(name){try{await api('/api/v1/agents/'+name,{method:'DELETE'});loadAgents()}catch(e){alert(e.message)}}
 
-async function loadTasks() {
-  try {
-    const d = await api('/api/v1/tasks/');
-    document.getElementById('tq-total').textContent = d.total_all != null ? d.total_all : (d.total || '—');
-    const bs = d.by_status || {};
-    document.getElementById('tq-running').textContent = bs['running'] || bs['RUNNING'] || 0;
-    document.getElementById('tq-failed').textContent = bs['failed'] || bs['FAILED'] || 0;
-    const list = document.getElementById('task-list');
-    const tasks = d.tasks || [];
-    if (!tasks.length) { list.innerHTML = '<div style="color:var(--muted);font-family:var(--mono);font-size:.75rem;padding:8px">no tasks</div>'; return; }
-    list.innerHTML = tasks.map(t => {
-      const s = (t.status || '').toLowerCase();
-      const retry = (s === 'failed' || s === 'cancelled') ? '<button class="btn btn-ghost btn-sm" onclick="retryTask(\'' + t.task_id + '\')">retry</button>' : '';
-      return '<div class="task-row"><span class="tid">' + (t.task_id || '').slice(0,12) + '</span><span class="obj">' + (t.objective || '—') + '</span><span class="task-badge ' + s + '">' + (t.status || '?') + '</span>' + retry + '<button class="btn btn-ghost btn-sm" onclick="cancelTask(\'' + t.task_id + '\')">×</button></div>';
+/* ── Lab: tasks ── */
+async function loadTasks(){
+  try{
+    const d=await api('/api/v1/tasks/');
+    document.getElementById('tq-total').textContent=d.total_all!=null?d.total_all:(d.total||'—');
+    const bs=d.by_status||{};
+    document.getElementById('tq-running').textContent=bs['running']||bs['RUNNING']||0;
+    document.getElementById('tq-failed').textContent=bs['failed']||bs['FAILED']||0;
+    const list=document.getElementById('task-list');const tasks=d.tasks||[];
+    if(!tasks.length){list.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:.75rem;padding:8px">no tasks</div>';return}
+    list.innerHTML=tasks.map(t=>{
+      const s=(t.status||'').toLowerCase();
+      const retry=(s==='failed'||s==='cancelled')?'<button class="btn btn-ghost btn-sm" onclick="retryTask(\''+t.task_id+'\')">retry</button>':'';
+      return'<div class="task-row"><span class="tid">'+(t.task_id||'').slice(0,12)+'</span><span class="obj">'+(t.objective||'—')+'</span><span class="task-badge '+s+'">'+(t.status||'?')+'</span>'+retry+'<button class="btn btn-ghost btn-sm" onclick="cancelTask(\''+t.task_id+'\')">×</button></div>';
     }).join('');
-  } catch(e) { document.getElementById('task-list').innerHTML = '<div style="color:var(--danger);font-family:var(--mono);font-size:.75rem;padding:8px">' + e.message + '</div>'; }
+  }catch(e){document.getElementById('task-list').innerHTML='<div style="color:var(--danger);font-family:var(--mono);font-size:.75rem;padding:8px">'+e.message+'</div>'}
 }
-async function submitTask() {
-  const obj = document.getElementById('task-obj').value.trim();
-  if (!obj) return;
-  try { const d = await apid('POST', '/api/v1/tasks/', { objective: obj, parameters: {} }); out('task-sub-out', d); loadTasks(); }
-  catch(e) { out('task-sub-out', e.message); }
-}
-async function retryTask(id) { try { await apid('POST', '/api/v1/tasks/' + id + '/retry'); loadTasks(); } catch(e) { alert(e.message); } }
-async function cancelTask(id) { try { await api('/api/v1/tasks/' + id, { method: 'DELETE' }); loadTasks(); } catch(e) { alert(e.message); } }
-async function loadDLQ() {
-  document.getElementById('dlq-section').style.display = '';
-  try {
-    const d = await api('/api/v1/tasks/dead-letter?limit=50');
-    const tasks = d.tasks || [];
-    const list = document.getElementById('dlq-list');
-    if (!tasks.length) { list.innerHTML = '<div style="color:var(--muted);font-family:var(--mono);font-size:.75rem;padding:8px">dead-letter queue empty</div>'; return; }
-    list.innerHTML = tasks.map(t => '<div class="task-row"><span class="tid">' + (t.task_id || '').slice(0,12) + '</span><span class="obj">' + (t.objective || '—') + '</span><span class="task-badge failed">failed</span><button class="btn btn-ghost btn-sm" onclick="retryTask(\'' + t.task_id + '\')">retry</button></div>').join('');
-  } catch(e) { document.getElementById('dlq-list').innerHTML = '<div style="color:var(--danger);font-family:var(--mono);font-size:.75rem">' + e.message + '</div>'; }
+async function submitTask(){const obj=document.getElementById('task-obj').value.trim();if(!obj)return;try{const d=await apid('POST','/api/v1/tasks/',{objective:obj,parameters:{}});out('task-sub-out',d);loadTasks()}catch(e){out('task-sub-out',e.message)}}
+async function retryTask(id){try{await apid('POST','/api/v1/tasks/'+id+'/retry');loadTasks()}catch(e){alert(e.message)}}
+async function cancelTask(id){try{await api('/api/v1/tasks/'+id,{method:'DELETE'});loadTasks()}catch(e){alert(e.message)}}
+async function loadDLQ(){
+  document.getElementById('dlq-section').style.display='';
+  try{
+    const d=await api('/api/v1/tasks/dead-letter?limit=50');const tasks=d.tasks||[];
+    const list=document.getElementById('dlq-list');
+    if(!tasks.length){list.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:.75rem;padding:8px">dead-letter queue empty</div>';return}
+    list.innerHTML=tasks.map(t=>'<div class="task-row"><span class="tid">'+(t.task_id||'').slice(0,12)+'</span><span class="obj">'+(t.objective||'—')+'</span><span class="task-badge failed">failed</span><button class="btn btn-ghost btn-sm" onclick="retryTask(\''+t.task_id+'\')">retry</button></div>').join('');
+  }catch(e){document.getElementById('dlq-list').innerHTML='<div style="color:var(--danger);font-family:var(--mono);font-size:.75rem">'+e.message+'</div>'}
 }
 
-async function runCrew() {
-  const obj = document.getElementById('crew-obj').value.trim();
-  const raw = document.getElementById('crew-agents').value.trim();
-  const agents = raw ? raw.split(',').map(s => s.trim()).filter(Boolean) : undefined;
-  try { out('crew-out', await apid('POST', '/api/v1/crew/run', { objective: obj, agents })); }
-  catch(e) { out('crew-out', e.message); }
+/* ── Lab: crew ── */
+async function runCrew(){const obj=document.getElementById('crew-obj').value.trim();const raw=document.getElementById('crew-agents').value.trim();const agents=raw?raw.split(',').map(s=>s.trim()).filter(Boolean):undefined;try{out('crew-out',await apid('POST','/api/v1/crew/run',{objective:obj,agents}))}catch(e){out('crew-out',e.message)}}
+async function streamCrew(){
+  const obj=document.getElementById('crew-obj').value.trim();const raw=document.getElementById('crew-agents').value.trim();const agents=raw?raw.split(',').map(s=>s.trim()).filter(Boolean):undefined;
+  const el=document.getElementById('crew-out');el.style.display='';el.textContent='';
+  try{const r=await fetch(base()+'/api/v1/crew/run/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({objective:obj,agents,stream:true})});const reader=r.body.getReader();const dec=new TextDecoder();while(true){const{done,value}=await reader.read();if(done)break;el.textContent+=dec.decode(value);el.scrollTop=el.scrollHeight}}catch(e){out('crew-out',e.message)}
 }
-async function streamCrew() {
-  const obj = document.getElementById('crew-obj').value.trim();
-  const raw = document.getElementById('crew-agents').value.trim();
-  const agents = raw ? raw.split(',').map(s => s.trim()).filter(Boolean) : undefined;
-  const el = document.getElementById('crew-out');
-  el.style.display = ''; el.textContent = '';
-  try {
-    const r = await fetch(base() + '/api/v1/crew/run/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ objective: obj, agents, stream: true }) });
-    const reader = r.body.getReader(); const dec = new TextDecoder();
-    while (true) { const { done, value } = await reader.read(); if (done) break; el.textContent += dec.decode(value); el.scrollTop = el.scrollHeight; }
-  } catch(e) { out('crew-out', e.message); }
-}
-async function loadTemplates() {
-  try {
-    const d = await api('/api/v1/crew/templates');
-    const list = document.getElementById('template-list');
-    if (!d.length) { list.innerHTML = '<div style="color:var(--muted);font-family:var(--mono);font-size:.75rem">no templates</div>'; return; }
-    list.innerHTML = d.map(t => '<div class="comp-row" style="margin-bottom:4px"><span class="name">' + t.name + '</span><span style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="runTemplate(\'' + t.name + '\')">run</button><button class="btn btn-danger btn-sm" onclick="deleteTemplate(\'' + t.name + '\')">×</button></span></div>').join('');
-  } catch(e) { document.getElementById('template-list').innerHTML = '<div style="color:var(--danger);font-family:var(--mono);font-size:.75rem">' + e.message + '</div>'; }
-}
-async function createTemplate() {
-  try {
-    const d = await apid('POST', '/api/v1/crew/templates', { name: document.getElementById('tpl-name').value, agent_names: document.getElementById('tpl-agents').value.split(',').map(s => s.trim()).filter(Boolean), description: document.getElementById('tpl-desc').value, max_iterations: +document.getElementById('tpl-max-iter').value });
-    out('tpl-out', d); loadTemplates();
-  } catch(e) { out('tpl-out', e.message); }
-}
-async function runTemplate(name) {
-  const obj = document.getElementById('crew-obj').value.trim() || 'Default task';
-  try { out('crew-out', await apid('POST', '/api/v1/crew/templates/' + name + '/run', { objective: obj })); }
-  catch(e) { out('crew-out', e.message); }
-}
-async function deleteTemplate(name) { try { await api('/api/v1/crew/templates/' + name, { method: 'DELETE' }); loadTemplates(); } catch(e) { alert(e.message); } }
+async function loadTemplates(){try{const d=await api('/api/v1/crew/templates');const list=document.getElementById('template-list');if(!d.length){list.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:.75rem">no templates</div>';return}list.innerHTML=d.map(t=>'<div class="comp-row" style="margin-bottom:4px"><span class="name">'+t.name+'</span><span style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="runTemplate(\''+t.name+'\')">run</button><button class="btn btn-danger btn-sm" onclick="deleteTemplate(\''+t.name+'\')">×</button></span></div>').join('')}catch(e){document.getElementById('template-list').innerHTML='<div style="color:var(--danger);font-family:var(--mono);font-size:.75rem">'+e.message+'</div>'}}
+async function createTemplate(){try{const d=await apid('POST','/api/v1/crew/templates',{name:document.getElementById('tpl-name').value,agent_names:document.getElementById('tpl-agents').value.split(',').map(s=>s.trim()).filter(Boolean),description:document.getElementById('tpl-desc').value,max_iterations:+document.getElementById('tpl-max-iter').value});out('tpl-out',d);loadTemplates()}catch(e){out('tpl-out',e.message)}}
+async function runTemplate(name){const obj=document.getElementById('crew-obj').value.trim()||'Default task';try{out('crew-out',await apid('POST','/api/v1/crew/templates/'+name+'/run',{objective:obj}))}catch(e){out('crew-out',e.message)}}
+async function deleteTemplate(name){try{await api('/api/v1/crew/templates/'+name,{method:'DELETE'});loadTemplates()}catch(e){alert(e.message)}}
 
-let _evtSrc = null;
-function startStream() {
-  if (_evtSrc) _evtSrc.close();
-  const tid = document.getElementById('stream-tid').value.trim();
-  if (!tid) return;
-  document.getElementById('stream-out').textContent = '';
-  document.getElementById('stream-status').textContent = 'connecting…';
-  _evtSrc = new EventSource(base() + '/api/v1/tasks/' + tid + '/stream');
-  _evtSrc.onmessage = e => {
-    document.getElementById('stream-status').textContent = 'streaming';
-    outAppend('stream-out', e.data === '[DONE]' ? '// ── done ──' : e.data, e.data === '[DONE]' ? 'info-line' : '');
-    if (e.data === '[DONE]') { _evtSrc.close(); document.getElementById('stream-status').textContent = 'done'; }
-  };
-  _evtSrc.onerror = () => { document.getElementById('stream-status').textContent = 'error'; _evtSrc.close(); };
-}
-function stopStream() { if (_evtSrc) { _evtSrc.close(); _evtSrc = null; } document.getElementById('stream-status').textContent = 'disconnected'; }
+/* ── Lab: stream ── */
+let _evtSrc=null;
+function startStream(){if(_evtSrc)_evtSrc.close();const tid=document.getElementById('stream-tid').value.trim();if(!tid)return;document.getElementById('stream-out').textContent='';document.getElementById('stream-status').textContent='connecting…';_evtSrc=new EventSource(base()+'/api/v1/tasks/'+tid+'/stream');_evtSrc.onmessage=e=>{document.getElementById('stream-status').textContent='streaming';outAppend('stream-out',e.data==='[DONE]'?'// ── done ──':e.data,e.data==='[DONE]'?'info-line':'');if(e.data==='[DONE]'){_evtSrc.close();document.getElementById('stream-status').textContent='done'}};_evtSrc.onerror=()=>{document.getElementById('stream-status').textContent='error';_evtSrc.close()}}
+function stopStream(){if(_evtSrc){_evtSrc.close();_evtSrc=null}document.getElementById('stream-status').textContent='disconnected'}
 
-async function storeMemory() {
-  try { out('mem-store-out', await apid('POST', '/api/v1/memory', { key: document.getElementById('mem-key').value, value: document.getElementById('mem-val').value, namespace: document.getElementById('mem-ns').value || 'default' })); }
-  catch(e) { out('mem-store-out', e.message); }
+/* ── Lab: memory ── */
+async function storeMemory(){try{out('mem-store-out',await apid('POST','/api/v1/memory',{key:document.getElementById('mem-key').value,value:document.getElementById('mem-val').value,namespace:document.getElementById('mem-ns').value||'default'}))}catch(e){out('mem-store-out',e.message)}}
+async function searchMemory(){try{out('mem-search-out',await api('/api/v1/memory/search?query='+encodeURIComponent(document.getElementById('mem-query').value)+'&namespace='+(document.getElementById('mem-search-ns').value||'default')+'&limit='+document.getElementById('mem-limit').value))}catch(e){out('mem-search-out',e.message)}}
+async function listMemory(){try{out('mem-search-out',await api('/api/v1/memory?namespace='+(document.getElementById('mem-search-ns').value||'default')))}catch(e){out('mem-search-out',e.message)}}
+
+/* ── Lab: ide ── */
+async function ideAnalyse(){try{out('ide-out',await apid('POST','/api/v1/ide/analyse',{code:document.getElementById('ide-code').value,language:document.getElementById('ide-lang').value,request:document.getElementById('ide-req').value}))}catch(e){out('ide-out',e.message)}}
+async function ideComplete(){try{out('ide-out',await apid('POST','/api/v1/ide/complete',{code:document.getElementById('ide-code').value,language:document.getElementById('ide-lang').value}))}catch(e){out('ide-out',e.message)}}
+async function ideGenerate(){try{out('ide-gen-out',await apid('POST','/api/v1/ide/generate',{description:document.getElementById('ide-gen-desc').value,language:document.getElementById('ide-gen-lang').value}))}catch(e){out('ide-gen-out',e.message)}}
+
+/* ── Lab: cde ── */
+async function cdeExecute(){try{out('cde-out',await apid('POST','/api/v1/cde/execute',{code:document.getElementById('cde-code').value,language:document.getElementById('cde-lang').value}))}catch(e){out('cde-out',e.message)}}
+async function cdeRunTests(){try{out('cde-tests-out',await apid('POST','/api/v1/cde/test',{test_path:document.getElementById('cde-test-path').value,framework:document.getElementById('cde-test-fw').value}))}catch(e){out('cde-tests-out',e.message)}}
+
+/* ── Lab: platform ── */
+async function loadTools(){
+  try{const d=await api('/api/v1/platform/tools');const tools=d.tools||[];const list=document.getElementById('tools-list');if(!tools.length){list.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:.75rem;padding:8px">no tools registered</div>';return}list.innerHTML='<div class="grid-2">'+tools.map(t=>'<div class="agent-card"><h3>'+t.name+'</h3><div class="type">'+(t.category||'—')+' · v'+(t.version||'1.0')+'</div><div class="desc">'+(t.description||'—')+'</div><div class="actions btn-group"><button class="btn btn-danger btn-sm" onclick="deleteTool(\''+t.tool_id+'\')">remove</button></div></div>').join('')+'</div>'}catch(e){document.getElementById('tools-list').innerHTML='<div style="color:var(--danger);font-family:var(--mono);font-size:.75rem">'+e.message+'</div>'}
 }
-async function searchMemory() {
-  try { out('mem-search-out', await api('/api/v1/memory/search?query=' + encodeURIComponent(document.getElementById('mem-query').value) + '&namespace=' + (document.getElementById('mem-search-ns').value || 'default') + '&limit=' + document.getElementById('mem-limit').value)); }
-  catch(e) { out('mem-search-out', e.message); }
-}
-async function listMemory() {
-  try { out('mem-search-out', await api('/api/v1/memory?namespace=' + (document.getElementById('mem-search-ns').value || 'default'))); }
-  catch(e) { out('mem-search-out', e.message); }
+function toggleToolForm(){const f=document.getElementById('tool-register-form');f.style.display=f.style.display==='none'?'':'none'}
+async function registerTool(){try{out('tool-reg-out',await apid('POST','/api/v1/platform/tools',{name:document.getElementById('tool-name').value,category:document.getElementById('tool-cat').value,description:document.getElementById('tool-desc').value,version:document.getElementById('tool-ver').value||'1.0.0'}));loadTools()}catch(e){out('tool-reg-out',e.message)}}
+async function deleteTool(id){try{await api('/api/v1/platform/tools/'+id,{method:'DELETE'});loadTools()}catch(e){alert(e.message)}}
+
+/* ── Lab: kally ── */
+async function kallyChat(){
+  const msg=document.getElementById('kally-msg').value.trim();if(!msg)return;
+  const sid=document.getElementById('kally-sid').value.trim();
+  outAppend('kally-history','> '+msg,'info-line');document.getElementById('kally-msg').value='';
+  try{const d=await apid('POST','/api/v1/agents/kally/run',{task:msg,session_id:sid||undefined,parameters:{}});outAppend('kally-history',d.response||d.result||d.content||JSON.stringify(d))}catch(e){outAppend('kally-history',e.message,'err-line')}
 }
 
-async function ideAnalyse() {
-  try { out('ide-out', await apid('POST', '/api/v1/ide/analyse', { code: document.getElementById('ide-code').value, language: document.getElementById('ide-lang').value, request: document.getElementById('ide-req').value })); }
-  catch(e) { out('ide-out', e.message); }
+/* ── Lab: sessions ── */
+async function loadSessions(){
+  try{const d=await api('/api/v1/sessions');const sessions=d.sessions||[];const list=document.getElementById('sessions-list');if(!sessions.length){list.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:.75rem;padding:8px">no sessions</div>';return}list.innerHTML=sessions.map(s=>'<div class="task-row"><span class="tid">'+(s.session_id||'').slice(0,12)+'</span><span class="obj">'+(s.name||s.agent_name||'—')+'</span><span class="task-badge '+(s.status==='active'?'running':'cancelled')+'">'+(s.status||'?')+'</span><button class="btn btn-danger btn-sm" onclick="deleteSession(\''+s.session_id+'\')">×</button></div>').join('')}catch(e){document.getElementById('sessions-list').innerHTML='<div style="color:var(--danger);font-family:var(--mono);font-size:.75rem">'+e.message+'</div>'}
 }
-async function ideComplete() {
-  try { out('ide-out', await apid('POST', '/api/v1/ide/complete', { code: document.getElementById('ide-code').value, language: document.getElementById('ide-lang').value })); }
-  catch(e) { out('ide-out', e.message); }
+async function createSession(){try{out('sess-out',await apid('POST','/api/v1/sessions',{agent_name:document.getElementById('sess-agent').value,name:document.getElementById('sess-name').value}));loadSessions()}catch(e){out('sess-out',e.message)}}
+async function deleteSession(id){try{await api('/api/v1/sessions/'+id,{method:'DELETE'});loadSessions()}catch(e){alert(e.message)}}
+
+/* ── Lab: webhooks ── */
+async function loadWebhooks(){
+  try{const d=await api('/api/v1/webhooks');const hooks=d.webhooks||[];const list=document.getElementById('webhooks-list');if(!hooks.length){list.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:.75rem;padding:8px">no webhooks</div>';return}list.innerHTML=hooks.map(w=>'<div class="task-row"><span class="obj" style="font-family:var(--mono);font-size:.75rem">'+(w.url||'—')+'</span><span style="font-family:var(--mono);font-size:.65rem;color:var(--fg-2)">'+((w.events||[]).join(', '))+'</span><button class="btn btn-danger btn-sm" onclick="deleteWebhook(\''+(w.id||w.webhook_id)+'\')">×</button></div>').join('')}catch(e){document.getElementById('webhooks-list').innerHTML='<div style="color:var(--danger);font-family:var(--mono);font-size:.75rem">'+e.message+'</div>'}
 }
-async function ideGenerate() {
-  try { out('ide-gen-out', await apid('POST', '/api/v1/ide/generate', { description: document.getElementById('ide-gen-desc').value, language: document.getElementById('ide-gen-lang').value })); }
-  catch(e) { out('ide-gen-out', e.message); }
+function toggleWebhookForm(){const f=document.getElementById('webhook-form');f.style.display=f.style.display==='none'?'':'none'}
+async function registerWebhook(){try{out('wh-reg-out',await apid('POST','/api/v1/webhooks',{url:document.getElementById('wh-url').value,events:document.getElementById('wh-events').value.split(',').map(s=>s.trim()).filter(Boolean)}));loadWebhooks()}catch(e){out('wh-reg-out',e.message)}}
+async function deleteWebhook(id){try{await api('/api/v1/webhooks/'+id,{method:'DELETE'});loadWebhooks()}catch(e){alert(e.message)}}
+
+/* ── Lab: eval ── */
+async function runEval(){const suite=document.getElementById('eval-suite').value||'default';const agent=document.getElementById('eval-agent').value.trim();try{out('eval-out',await apid('POST','/api/v1/eval/'+suite+'/run',agent?{agent_name:agent}:{}));loadEvalResults()}catch(e){out('eval-out',e.message)}}
+async function loadEvalSuites(){try{out('eval-out',await api('/api/v1/eval'))}catch(e){out('eval-out',e.message)}}
+async function loadEvalResults(){
+  const suite=document.getElementById('eval-suite').value||'default';
+  try{const d=await api('/api/v1/eval/'+suite+'/results');document.getElementById('eval-results').innerHTML='<pre style="font-family:var(--mono);font-size:.72rem;color:var(--fg-2);white-space:pre-wrap">'+JSON.stringify(d,null,2)+'</pre>'}catch(e){document.getElementById('eval-results').innerHTML='<div style="color:var(--danger);font-family:var(--mono);font-size:.75rem">'+e.message+'</div>'}
 }
 
-async function cdeExecute() {
-  try { out('cde-out', await apid('POST', '/api/v1/cde/execute', { code: document.getElementById('cde-code').value, language: document.getElementById('cde-lang').value })); }
-  catch(e) { out('cde-out', e.message); }
-}
-async function cdeRunTests() {
-  try { out('cde-tests-out', await apid('POST', '/api/v1/cde/test', { test_path: document.getElementById('cde-test-path').value, framework: document.getElementById('cde-test-fw').value })); }
-  catch(e) { out('cde-tests-out', e.message); }
-}
+/* ── Lab tabs ── */
+document.querySelectorAll('#tab-list button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('#tab-list button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('#lab-main .panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  });
+});
 
-async function loadTools() {
-  try {
-    const d = await api('/api/v1/platform/tools');
-    const tools = d.tools || [];
-    const list = document.getElementById('tools-list');
-    if (!tools.length) { list.innerHTML = '<div style="color:var(--muted);font-family:var(--mono);font-size:.75rem;padding:8px">no tools registered</div>'; return; }
-    list.innerHTML = '<div class="grid-2">' + tools.map(t => '<div class="agent-card"><h3>' + t.name + '</h3><div class="type">' + (t.category || '—') + ' · v' + (t.version || '1.0') + '</div><div class="desc">' + (t.description || '—') + '</div><div class="actions btn-group"><button class="btn btn-danger btn-sm" onclick="deleteTool(\'' + t.tool_id + '\')">remove</button></div></div>').join('') + '</div>';
-  } catch(e) { document.getElementById('tools-list').innerHTML = '<div style="color:var(--danger);font-family:var(--mono);font-size:.75rem">' + e.message + '</div>'; }
-}
-function toggleToolForm() { const f = document.getElementById('tool-register-form'); f.style.display = f.style.display === 'none' ? '' : 'none'; }
-async function registerTool() {
-  try { out('tool-reg-out', await apid('POST', '/api/v1/platform/tools', { name: document.getElementById('tool-name').value, category: document.getElementById('tool-cat').value, description: document.getElementById('tool-desc').value, version: document.getElementById('tool-ver').value || '1.0.0' })); loadTools(); }
-  catch(e) { out('tool-reg-out', e.message); }
-}
-async function deleteTool(id) { try { await api('/api/v1/platform/tools/' + id, { method: 'DELETE' }); loadTools(); } catch(e) { alert(e.message); } }
-
-async function kallyChat() {
-  const msg = document.getElementById('kally-msg').value.trim();
-  if (!msg) return;
-  const sid = document.getElementById('kally-sid').value.trim();
-  outAppend('kally-history', '> ' + msg, 'info-line');
-  document.getElementById('kally-msg').value = '';
-  try {
-    const d = await apid('POST', '/api/v1/agents/kally/run', { task: msg, session_id: sid || undefined, parameters: {} });
-    outAppend('kally-history', d.response || d.result || d.content || JSON.stringify(d));
-  } catch(e) { outAppend('kally-history', e.message, 'err-line'); }
-}
-
-async function loadSessions() {
-  try {
-    const d = await api('/api/v1/sessions');
-    const sessions = d.sessions || [];
-    const list = document.getElementById('sessions-list');
-    if (!sessions.length) { list.innerHTML = '<div style="color:var(--muted);font-family:var(--mono);font-size:.75rem;padding:8px">no sessions</div>'; return; }
-    list.innerHTML = sessions.map(s => '<div class="task-row"><span class="tid">' + (s.session_id || '').slice(0,12) + '</span><span class="obj">' + (s.name || s.agent_name || '—') + '</span><span class="task-badge ' + (s.status === 'active' ? 'running' : 'cancelled') + '">' + (s.status || '?') + '</span><button class="btn btn-danger btn-sm" onclick="deleteSession(\'' + s.session_id + '\')">×</button></div>').join('');
-  } catch(e) { document.getElementById('sessions-list').innerHTML = '<div style="color:var(--danger);font-family:var(--mono);font-size:.75rem">' + e.message + '</div>'; }
-}
-async function createSession() {
-  try { out('sess-out', await apid('POST', '/api/v1/sessions', { agent_name: document.getElementById('sess-agent').value, name: document.getElementById('sess-name').value })); loadSessions(); }
-  catch(e) { out('sess-out', e.message); }
-}
-async function deleteSession(id) { try { await api('/api/v1/sessions/' + id, { method: 'DELETE' }); loadSessions(); } catch(e) { alert(e.message); } }
-
-async function loadWebhooks() {
-  try {
-    const d = await api('/api/v1/webhooks');
-    const hooks = d.webhooks || [];
-    const list = document.getElementById('webhooks-list');
-    if (!hooks.length) { list.innerHTML = '<div style="color:var(--muted);font-family:var(--mono);font-size:.75rem;padding:8px">no webhooks</div>'; return; }
-    list.innerHTML = hooks.map(w => '<div class="task-row"><span class="obj" style="font-family:var(--mono);font-size:.75rem">' + (w.url || '—') + '</span><span style="font-family:var(--mono);font-size:.65rem;color:var(--fg-2)">' + ((w.events || []).join(', ')) + '</span><button class="btn btn-danger btn-sm" onclick="deleteWebhook(\'' + (w.id || w.webhook_id) + '\')">×</button></div>').join('');
-  } catch(e) { document.getElementById('webhooks-list').innerHTML = '<div style="color:var(--danger);font-family:var(--mono);font-size:.75rem">' + e.message + '</div>'; }
-}
-function toggleWebhookForm() { const f = document.getElementById('webhook-form'); f.style.display = f.style.display === 'none' ? '' : 'none'; }
-async function registerWebhook() {
-  try { out('wh-reg-out', await apid('POST', '/api/v1/webhooks', { url: document.getElementById('wh-url').value, events: document.getElementById('wh-events').value.split(',').map(s => s.trim()).filter(Boolean) })); loadWebhooks(); }
-  catch(e) { out('wh-reg-out', e.message); }
-}
-async function deleteWebhook(id) { try { await api('/api/v1/webhooks/' + id, { method: 'DELETE' }); loadWebhooks(); } catch(e) { alert(e.message); } }
-
-async function runEval() {
-  const suite = document.getElementById('eval-suite').value || 'default';
-  const agent = document.getElementById('eval-agent').value.trim();
-  try { out('eval-out', await apid('POST', '/api/v1/eval/' + suite + '/run', agent ? { agent_name: agent } : {})); loadEvalResults(); }
-  catch(e) { out('eval-out', e.message); }
-}
-async function loadEvalSuites() { try { out('eval-out', await api('/api/v1/eval')); } catch(e) { out('eval-out', e.message); } }
-async function loadEvalResults() {
-  const suite = document.getElementById('eval-suite').value || 'default';
-  try {
-    const d = await api('/api/v1/eval/' + suite + '/results');
-    document.getElementById('eval-results').innerHTML = '<pre style="font-family:var(--mono);font-size:.72rem;color:var(--fg-2);white-space:pre-wrap">' + JSON.stringify(d, null, 2) + '</pre>';
-  } catch(e) { document.getElementById('eval-results').innerHTML = '<div style="color:var(--danger);font-family:var(--mono);font-size:.75rem">' + e.message + '</div>'; }
-}
-
+/* ── Init ── */
+try{const s=localStorage.getItem('agi_base_url');if(s)document.getElementById('base-url').value=s}catch(_){}
+document.getElementById('base-url').addEventListener('change',e=>{try{localStorage.setItem('agi_base_url',e.target.value)}catch(_){}});
+try{const m=localStorage.getItem('agi_mode');if(m==='lab')setMode('lab')}catch(_){}
+renderAgentSidebar();
 loadHealth();
-setInterval(loadHealth, 30000);
+setInterval(loadHealth,30000);
 </script>
 </body>
 </html>
