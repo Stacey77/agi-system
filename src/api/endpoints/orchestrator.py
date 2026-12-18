@@ -14,12 +14,62 @@ router = APIRouter(prefix="/api/v1/orchestrate", tags=["orchestrate"])
 
 # Keyword → agent heuristic for mock-mode planning
 _AGENT_KEYWORDS: dict[str, list[str]] = {
-    "research_agent":  ["research", "find", "look up", "search", "gather", "investigate", "what is", "who is", "latest", "news"],
-    "planning_agent":  ["plan", "strategy", "roadmap", "steps", "breakdown", "decompose", "how to", "schedule"],
-    "analysis_agent":  ["analyze", "analyse", "analysis", "data", "insights", "patterns", "compare", "evaluate", "metrics"],
-    "writing_agent":   ["write", "draft", "compose", "summarize", "summary", "report", "article", "email", "content"],
-    "coding_agent":    ["code", "implement", "function", "script", "program", "debug", "review code", "refactor", "build"],
-    "review_agent":    ["review", "check", "validate", "verify", "quality", "proofread"],
+    "research_agent": [
+        "research",
+        "find",
+        "look up",
+        "search",
+        "gather",
+        "investigate",
+        "what is",
+        "who is",
+        "latest",
+        "news",
+    ],
+    "planning_agent": [
+        "plan",
+        "strategy",
+        "roadmap",
+        "steps",
+        "breakdown",
+        "decompose",
+        "how to",
+        "schedule",
+    ],
+    "analysis_agent": [
+        "analyze",
+        "analyse",
+        "analysis",
+        "data",
+        "insights",
+        "patterns",
+        "compare",
+        "evaluate",
+        "metrics",
+    ],
+    "writing_agent": [
+        "write",
+        "draft",
+        "compose",
+        "summarize",
+        "summary",
+        "report",
+        "article",
+        "email",
+        "content",
+    ],
+    "coding_agent": [
+        "code",
+        "implement",
+        "function",
+        "script",
+        "program",
+        "debug",
+        "review code",
+        "refactor",
+        "build",
+    ],
+    "review_agent": ["review", "check", "validate", "verify", "quality", "proofread"],
 }
 
 
@@ -66,7 +116,9 @@ class OrchestrateResponse(BaseModel):
 
 
 @router.post("", response_model=OrchestrateResponse)
-async def orchestrate(body: OrchestrateRequest, request: Request) -> OrchestrateResponse:
+async def orchestrate(
+    body: OrchestrateRequest, request: Request
+) -> OrchestrateResponse:
     factory = getattr(request.app.state, "agent_factory", None)
     plan = body.agents or _plan_agents(body.task)
     steps: list[StepResult] = []
@@ -76,13 +128,23 @@ async def orchestrate(body: OrchestrateRequest, request: Request) -> Orchestrate
     for agent_name in plan:
         agent = factory.get_agent(agent_name) if factory else None
         if agent is None:
-            steps.append(StepResult(agent=agent_name, status="skipped", output="Agent not registered"))
+            steps.append(
+                StepResult(
+                    agent=agent_name, status="skipped", output="Agent not registered"
+                )
+            )
             continue
         try:
-            payload = {"objective": body.task, "context": context, "prior_output": last_output}
+            payload = {
+                "objective": body.task,
+                "context": context,
+                "prior_output": last_output,
+            }
             result = await agent.process_task(payload)
             output = _extract_output(result)
-            steps.append(StepResult(agent=agent_name, status="completed", output=output))
+            steps.append(
+                StepResult(agent=agent_name, status="completed", output=output)
+            )
             context = output
             last_output = output
         except Exception as exc:  # noqa: BLE001
@@ -97,7 +159,9 @@ async def orchestrate(body: OrchestrateRequest, request: Request) -> Orchestrate
 
 
 @router.post("/stream")
-async def orchestrate_stream(body: OrchestrateRequest, request: Request) -> StreamingResponse:
+async def orchestrate_stream(
+    body: OrchestrateRequest, request: Request
+) -> StreamingResponse:
     factory = getattr(request.app.state, "agent_factory", None)
     plan = body.agents or _plan_agents(body.task)
 
@@ -113,7 +177,11 @@ async def orchestrate_stream(body: OrchestrateRequest, request: Request) -> Stre
                 yield f"data: {json.dumps({'type': 'step_done', 'agent': agent_name, 'status': 'skipped', 'output': 'Agent not registered'})}\n\n"
                 continue
             try:
-                payload = {"objective": body.task, "context": context, "prior_output": last_output}
+                payload = {
+                    "objective": body.task,
+                    "context": context,
+                    "prior_output": last_output,
+                }
                 result = await agent.process_task(payload)
                 output = _extract_output(result)
                 last_output = output
