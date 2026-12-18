@@ -234,6 +234,39 @@ textarea{min-height:80px}
 .p-arrow{font-family:var(--mono);font-size:1.1rem;color:var(--border-hi);flex-shrink:0}
 .stack-pill{font-family:var(--mono);font-size:.68rem;padding:4px 10px;border:1px solid var(--border);border-radius:20px;color:var(--fg-2);background:var(--surface-hi)}
 
+/* ── Voice button ── */
+.voice-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--fg-2);cursor:pointer;font-size:.95rem;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+.voice-btn:hover{border-color:var(--accent);color:var(--accent)}
+.voice-btn.listening{background:rgba(255,77,109,.15);border-color:var(--danger);color:var(--danger);animation:pulse-ring .9s ease-in-out infinite}
+@keyframes pulse-ring{0%,100%{box-shadow:0 0 0 0 rgba(255,77,109,.4)}50%{box-shadow:0 0 0 7px rgba(255,77,109,0)}}
+.tts-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:transparent;color:var(--fg-3);cursor:pointer;font-size:.8rem;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+.tts-btn.on{color:var(--success);border-color:var(--success)}
+
+/* ── Orchestrate view ── */
+.orch-wrap{flex:1;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column;gap:20px}
+.orch-task-area{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:20px}
+.orch-task-area textarea{min-height:68px;font-size:.85rem;margin-bottom:12px;border-radius:var(--r-lg)}
+.orch-agents-title{font-family:var(--mono);font-size:.62rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.orch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:12px}
+.orch-card{background:var(--surface-hi);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 12px;transition:all .25s;position:relative;overflow:hidden}
+.orch-card::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,200,255,.04),transparent);pointer-events:none}
+.orch-card.waiting{opacity:.45}
+.orch-card.running{border-color:var(--accent);background:var(--accent-dim);animation:oc-pulse .9s ease-in-out infinite alternate}
+@keyframes oc-pulse{from{box-shadow:0 0 0 0 var(--accent-glo)}to{box-shadow:0 0 14px 2px var(--accent-glo)}}
+.orch-card.completed{border-color:var(--success)}
+.orch-card.failed{border-color:var(--danger)}
+.orch-card.skipped{opacity:.3}
+.oc-icon{font-size:1.1rem;margin-bottom:6px}
+.oc-name{font-family:var(--mono);font-size:.75rem;font-weight:600;color:var(--fg);margin-bottom:3px}
+.oc-state{font-family:var(--mono);font-size:.62rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.orch-card.running .oc-state{color:var(--accent)}
+.orch-card.completed .oc-state{color:var(--success)}
+.orch-card.failed .oc-state{color:var(--danger)}
+.oc-snippet{font-size:.72rem;color:var(--fg-2);line-height:1.5;margin-top:8px;max-height:52px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.orch-result-box{background:var(--surface);border:1px solid var(--success);border-radius:var(--r-xl);padding:20px}
+.orch-result-box .label{font-family:var(--mono);font-size:.62rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--success);margin-bottom:10px}
+.orch-result-box .body{font-size:.85rem;color:var(--fg);line-height:1.7;white-space:pre-wrap}
+
 @media(max-width:900px){.s-status{display:none}}
 @media(max-width:700px){.pipeline-row{flex-wrap:wrap}}
 @media(max-width:600px){
@@ -287,6 +320,7 @@ textarea{min-height:80px}
     <div class="s-sidebar-title" style="margin-top:4px">Views</div>
     <div class="view-item active" id="view-chat-btn" onclick="setStudioView('chat')"><span class="view-icon">◎</span><span>Chat</span></div>
     <div class="view-item" id="view-pipeline-btn" onclick="setStudioView('pipeline')"><span class="view-icon">⊹</span><span>Pipeline</span></div>
+    <div class="view-item" id="view-orch-btn" onclick="setStudioView('orchestrate')"><span class="view-icon">⊗</span><span>Orchestrate</span></div>
   </aside>
 
   <section class="s-main">
@@ -312,11 +346,13 @@ textarea{min-height:80px}
         </div>
       </div>
       <form class="chat-bar" onsubmit="studioSend(event)">
+        <button type="button" class="voice-btn" id="voice-btn" title="Voice input" onclick="toggleVoice()">🎤</button>
         <div class="chat-bar-wrap">
-          <textarea id="studio-input" placeholder="Message the agent…" rows="1"
+          <textarea id="studio-input" placeholder="Message the agent… (or press 🎤 to speak)" rows="1"
             onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();studioSend(event)}"
             oninput="autoResize(this)"></textarea>
         </div>
+        <button type="button" class="tts-btn" id="tts-btn" title="Toggle voice responses" onclick="toggleTTS()">🔊</button>
         <button class="chat-send" type="submit" id="send-btn">Send</button>
       </form>
     </div>
@@ -360,6 +396,32 @@ textarea{min-height:80px}
           <div class="stack-pill">LangGraph</div><div class="stack-pill">ChromaDB</div><div class="stack-pill">SQLite</div>
           <div class="stack-pill">Python 3.11</div><div class="stack-pill">88 Endpoints</div>
           <div class="stack-pill">SSE Streaming</div><div class="stack-pill">JWT + BYOK Auth</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orchestrate view -->
+    <div id="studio-orchestrate-view" class="s-view" hidden>
+      <div class="orch-wrap">
+        <div class="orch-task-area">
+          <div class="section-head" style="margin-bottom:14px">Agentic Orchestration</div>
+          <div class="field"><label>Task for the orchestrator</label>
+            <textarea id="orch-task-input" placeholder="Research the latest LLM fine-tuning techniques and write a summary with key insights…"></textarea>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="orchRun()">▷ Orchestrate</button>
+            <button class="btn btn-ghost btn-sm" onclick="orchReset()">Reset</button>
+          </div>
+        </div>
+        <div id="orch-agents-section" hidden>
+          <div class="orch-agents-title">Agent Pipeline</div>
+          <div class="orch-grid" id="orch-grid"></div>
+        </div>
+        <div id="orch-result-section" hidden>
+          <div class="orch-result-box">
+            <div class="label">Synthesized Result</div>
+            <div class="body" id="orch-result-body"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -755,10 +817,139 @@ function setMode(m){
 
 /* ── Studio view toggle ── */
 function setStudioView(v){
-  document.getElementById('studio-chat-view').hidden=(v!=='chat');
-  document.getElementById('studio-pipeline-view').hidden=(v!=='pipeline');
-  document.getElementById('view-chat-btn').classList.toggle('active',v==='chat');
-  document.getElementById('view-pipeline-btn').classList.toggle('active',v==='pipeline');
+  ['chat','pipeline','orchestrate'].forEach(id=>{
+    const el=document.getElementById('studio-'+id+'-view');
+    if(el)el.hidden=(v!==id);
+    const btn=document.getElementById('view-'+id+'-btn');
+    if(btn)btn.classList.toggle('active',v===id);
+  });
+}
+
+/* ── Voice input (Web Speech API) ── */
+let _recognition=null;
+let _listening=false;
+function toggleVoice(){
+  const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRec){alert('Voice input not supported in this browser. Try Chrome or Edge.');return;}
+  if(_listening){_recognition&&_recognition.stop();return;}
+  _recognition=new SpeechRec();
+  _recognition.continuous=false;_recognition.interimResults=true;_recognition.lang='en-US';
+  const btn=document.getElementById('voice-btn');
+  const inp=document.getElementById('studio-input');
+  _recognition.onstart=()=>{_listening=true;btn.classList.add('listening');btn.textContent='⏹';};
+  _recognition.onresult=(e)=>{
+    const transcript=Array.from(e.results).map(r=>r[0].transcript).join('');
+    inp.value=transcript;autoResize(inp);
+  };
+  _recognition.onend=()=>{
+    _listening=false;btn.classList.remove('listening');btn.textContent='🎤';
+    const v=inp.value.trim();if(v)studioSend(null);
+  };
+  _recognition.onerror=(e)=>{_listening=false;btn.classList.remove('listening');btn.textContent='🎤';};
+  _recognition.start();
+}
+
+/* ── TTS (Web Speech Synthesis) ── */
+let _ttsOn=false;
+function toggleTTS(){
+  _ttsOn=!_ttsOn;
+  const btn=document.getElementById('tts-btn');
+  btn.classList.toggle('on',_ttsOn);
+  btn.title=_ttsOn?'Voice responses ON — click to mute':'Voice responses OFF — click to enable';
+  if(!_ttsOn)window.speechSynthesis&&window.speechSynthesis.cancel();
+}
+function speakText(text){
+  if(!_ttsOn||!window.speechSynthesis)return;
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text.slice(0,500));
+  u.rate=1.05;u.pitch=1;
+  const voices=window.speechSynthesis.getVoices();
+  const pref=voices.find(v=>/en.*(US|GB)/i.test(v.lang)&&/female|zira|samantha|google/i.test(v.name));
+  if(pref)u.voice=pref;
+  window.speechSynthesis.speak(u);
+}
+
+/* ── Agentic Orchestrator ── */
+const ORCH_AGENTS={
+  planning_agent:{icon:'◈',label:'Planning'},research_agent:{icon:'⊙',label:'Research'},
+  analysis_agent:{icon:'▸',label:'Analysis'},writing_agent:{icon:'✎',label:'Writing'},
+  coding_agent:{icon:'⌥',label:'Coding'},review_agent:{icon:'◇',label:'Review'},
+  kally:{icon:'✦',label:'Kally'},
+};
+let _orchState={};
+
+function orchReset(){
+  _orchState={};
+  document.getElementById('orch-agents-section').hidden=true;
+  document.getElementById('orch-result-section').hidden=true;
+  document.getElementById('orch-grid').innerHTML='';
+  document.getElementById('orch-result-body').textContent='';
+  document.getElementById('orch-task-input').value='';
+}
+
+function _orchRenderCards(agents){
+  const grid=document.getElementById('orch-grid');
+  grid.innerHTML=agents.map(name=>{
+    const a=ORCH_AGENTS[name]||{icon:'◉',label:name};
+    return `<div class="orch-card waiting" id="oc-${name}">
+      <div class="oc-icon">${a.icon}</div>
+      <div class="oc-name">${a.label}</div>
+      <div class="oc-state">waiting</div>
+    </div>`;
+  }).join('');
+  document.getElementById('orch-agents-section').hidden=false;
+}
+
+function _orchSetCard(agent,status,output){
+  const card=document.getElementById('oc-'+agent);
+  if(!card)return;
+  card.className='orch-card '+status;
+  card.querySelector('.oc-state').textContent=status;
+  if(output){
+    let snip=card.querySelector('.oc-snippet');
+    if(!snip){snip=document.createElement('div');snip.className='oc-snippet';card.appendChild(snip);}
+    snip.textContent=output.slice(0,200);
+  }
+}
+
+async function orchRun(){
+  const task=document.getElementById('orch-task-input').value.trim();
+  if(!task)return;
+  document.getElementById('orch-result-section').hidden=true;
+  _orchState={};
+  try{
+    const resp=await fetch(base()+'/api/v1/orchestrate/stream',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({task})
+    });
+    if(!resp.ok){const t=await resp.text();throw new Error('HTTP '+resp.status+': '+t);}
+    const reader=resp.body.getReader();const dec=new TextDecoder();
+    let buf='';
+    while(true){
+      const{done,value}=await reader.read();
+      if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n');buf=lines.pop();
+      for(const line of lines){
+        if(!line.startsWith('data:'))continue;
+        try{
+          const ev=JSON.parse(line.slice(5).trim());
+          if(ev.type==='plan')_orchRenderCards(ev.agents);
+          else if(ev.type==='step_start')_orchSetCard(ev.agent,'running','');
+          else if(ev.type==='step_done')_orchSetCard(ev.agent,ev.status,ev.output);
+          else if(ev.type==='done'){
+            const rb=document.getElementById('orch-result-body');
+            rb.textContent=ev.result;
+            document.getElementById('orch-result-section').hidden=false;
+            speakText(ev.result);
+          }
+        }catch(_){}
+      }
+    }
+  }catch(err){
+    document.getElementById('orch-result-body').textContent='Error: '+err.message;
+    document.getElementById('orch-result-section').hidden=false;
+  }
 }
 
 /* ── Studio: agents ── */
@@ -840,6 +1031,7 @@ async function studioSend(e){
     removeTyping();
     const reply=d.response||d.result||d.content||(typeof d==='string'?d:JSON.stringify(d,null,2));
     appendMsg('assistant',reply,_activeAgent.label);
+    speakText(reply);
   }catch(err){
     removeTyping();
     appendMsg('assistant','Error: '+err.message,_activeAgent.label);
@@ -1037,6 +1229,10 @@ document.querySelectorAll('#tab-list button').forEach(btn=>{
 try{const s=localStorage.getItem('agi_base_url');if(s)document.getElementById('base-url').value=s}catch(_){}
 document.getElementById('base-url').addEventListener('change',e=>{try{localStorage.setItem('agi_base_url',e.target.value)}catch(_){}});
 try{const m=localStorage.getItem('agi_mode');if(m==='lab')setMode('lab')}catch(_){}
+try{if(localStorage.getItem('agi_tts')==='on'){_ttsOn=true;const b=document.getElementById('tts-btn');if(b){b.classList.add('on');b.title='Voice responses ON — click to mute'}}}catch(_){}
+document.getElementById('tts-btn').addEventListener('click',()=>{try{localStorage.setItem('agi_tts',_ttsOn?'on':'off')}catch(_){}});
+/* preload voices so first speak works without delay */
+if(window.speechSynthesis)window.speechSynthesis.getVoices();
 renderAgentSidebar();
 loadHealth();
 setInterval(loadHealth,30000);
